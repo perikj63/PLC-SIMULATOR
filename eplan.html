@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EPLAN: så läser du elschemat</title>
+  <link rel="stylesheet" href="css/grunder.css">
+  <link rel="stylesheet" href="css/larsidor.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <strong>EPLAN: så läser du elschemat</strong>
+      <span>Maskinens karta: var varje givare och ventil sitter, hur den är kopplad och vilken adress den har</span>
+    </div>
+    <div class="ctrl">
+      <a class="btn" href="start.html" title="Startsidan med alla sidor">⌂ Start</a>
+    </div>
+  </header>
+
+  <main class="page bred">
+    <section class="card">
+      <h2>Vad är EPLAN?</h2>
+      <p class="lead">EPLAN är ett ritprogram för elkonstruktion. I det ritas maskinens <b>elschema</b>: en karta över varje givare, ventil, motor, kabel och plint, och hur de hänger ihop.</p>
+      <div class="regler">
+        <div class="regel"><b>Konstruktören</b> ritar schemat innan maskinen finns.</div>
+        <div class="regel"><b>Elektrikern</b> bygger och kopplar maskinen efter det.</div>
+        <div class="regel"><b>Programmeraren</b> hämtar namnen och adresserna till PLC-programmet.</div>
+        <div class="regel"><b>Du som felsöker</b> följer en signal från givaren, genom kabeln, fram till PLC:n.</div>
+      </div>
+      <p style="margin-top:10px">Robotcellens schema heter <code>ea090511</code> och är ritat av Elektroautomatik. Det har 258 blad. Du behöver aldrig läsa alla, bara hitta rätt blad. Nedanför ser du två av bladen för Transportör 1.</p>
+    </section>
+
+    <section class="card">
+      <h2>Så ser ett blad ut</h2>
+      <p>Klicka på siffrorna på bladet, eller stega med knapparna. Förklaringen visas till höger.</p>
+      <div class="tabs bladval" id="bladval" role="tablist"></div>
+      <div class="eplan">
+        <div class="bladram"><svg id="blad" viewBox="0 0 1000 650" role="img" aria-label="Ett blad ur elschemat, omritat"></svg></div>
+        <div class="sida">
+          <div class="forkl" id="forklaring" aria-live="polite"></div>
+          <div class="knappar ljus">
+            <button class="btn" id="btnForra" type="button">← Förra</button>
+            <button class="btn" id="btnNasta" type="button">Nästa →</button>
+          </div>
+          <div id="punkter" class="plista"></div>
+        </div>
+      </div>
+      <p class="muted">Bladen är förenklade och omritade efter robotcellens schema. Originalet har fler detaljer, men är uppbyggt på samma sätt.</p>
+    </section>
+
+    <section class="card">
+      <h2>Så hoppar du mellan bladen</h2>
+      <p class="lead">Ingen komponent får plats på ett enda blad. Därför står det små hänvisningar överallt, som pekar till bladet där samma sak fortsätter. Du ser dem bland annat i kolumn 0 längst upp till vänster på blad 618.</p>
+      <div class="anatomy">
+        <div class="part a4">&amp;Krets</div><div class="part a1">+TRP1</div><div class="part a3">/618</div><div class="part a2">.3</div>
+        <div class="what a4"><b>&amp; Dokumentdel.</b> Vilken sorts blad: <code>&amp;Krets</code> är kretsscheman, <code>&amp;Dok</code> är översikter och layouter.</div>
+        <div class="what a1"><b>+ Placering.</b> Vilken del av maskinen bladet hör till.</div>
+        <div class="what a3"><b>/ Blad.</b> Bladets nummer, det som står nere till höger.</div>
+        <div class="what a2"><b>. Kolumn.</b> Var på bladet, enligt siffrorna 0 till 9 längst upp.</div>
+      </div>
+      <p>Delar som är desamma som på bladet du står på skrivs inte ut. Därför ser hänvisningarna olika långa ut:</p>
+      <table class="ord">
+        <tr><th>Det står</th><th>Var</th><th>Det betyder</th></tr>
+        <tr><td><code>/619.0</code></td><td>Vid namnet <code>-KE10300</code>, blad 618 kolumn 0</td><td>Samma apparat fortsätter på blad 619, kolumn 0, med portarna X1.4 till X1.7. Samma dokumentdel och placering</td></tr>
+        <tr><td><code>&amp;Dok+/20.2</code></td><td>Under <code>/619.0</code></td><td>Apparaten finns också i dokumentdelen &amp;Dok, blad 20, kolumn 2: Layout noder &amp; HMI</td></tr>
+        <tr><td><code>613.4 / KE10300_24V</code></td><td>Vid pilarna i kolumn 0</td><td>Ledaren KE10300_24V kommer från blad 613, kolumn 4. Där står <code>618.0</code>, hänvisningen tillbaka</td></tr>
+        <tr><td><code>&amp;Dok+/22.0</code></td><td>Under givaren <code>-BG10321</code></td><td>Givaren är utritad på layouten, blad 22, kolumn 0</td></tr>
+        <tr><td><code>&amp;Krets+TRP1/618.3</code></td><td>På layouten, blad 22, vid <code>-BG10321</code></td><td>Hänvisningen åt andra hållet: givarens koppling finns i kretsschemat för +TRP1, blad 618, kolumn 3</td></tr>
+        <tr><td><code>#PN/21.2</code></td><td>Under ventilen <code>-MB10200</code>, blad 615</td><td>Ventilen finns i pneumatikschemat, blad 21, kolumn 2</td></tr>
+        <tr><td><code>617</code> och <code>619</code></td><td>Nere i hörnen på blad 618</td><td>Bladet före och bladet efter</td></tr>
+      </table>
+      <h3>Gör så här</h3>
+      <ol>
+        <li><b>Läs hänvisningen:</b> vilket blad och vilken kolumn.</li>
+        <li><b>Bläddra till bladet.</b> Bladnumret står nere till höger på varje blad.</li>
+        <li><b>Gå till kolumnen</b> och leta efter samma namn som du kom ifrån.</li>
+        <li><b>Kontrollera att du hamnat rätt:</b> där står en hänvisning tillbaka till bladet du kom ifrån.</li>
+      </ol>
+      <div class="say"><b>Tips när schemat är en PDF:</b> bladnumret är inte samma sak som sidnumret i PDF-läsaren. Blad 618 är till exempel sidan 139 i robotcellens PDF, och blad 22 är sidan 17. Sök på namnet med Ctrl+F i stället, till exempel <code>BG10321</code>, eller slå upp bladet i innehållsförteckningen.</div>
+    </section>
+
+    <section class="card">
+      <h2>Så läser du ett namn</h2>
+      <div class="anatomy namn3">
+        <div class="part a4">=ea090511</div><div class="part a1">+TRP1</div><div class="part a3">-BG10321</div>
+        <div class="what a4"><b>= Anläggning.</b> Vilket projekt eller vilken maskin. Här hela robotcellen.</div>
+        <div class="what a1"><b>+ Placering.</b> Var i maskinen. TRP1 är Transportör 1.</div>
+        <div class="what a3"><b>- Apparat.</b> Själva komponenten. BG betyder givare.</div>
+      </div>
+      <p>I programmet används placeringen och apparaten tillsammans: <code>"+TRP1-BG10321"</code>.</p>
+      <div class="cols">
+        <div>
+          <h3>Bokstäverna säger vad det är</h3>
+          <table class="ord">
+            <tr><th>Bokstäver</th><th>Betyder</th><th>Exempel i cellen</th></tr>
+            <tr><td><code>BG</code></td><td>Givare som känner av läge</td><td><code>-BG10321</code>, palett framme</td></tr>
+            <tr><td><code>MB</code></td><td>Spole i en magnetventil</td><td><code>-MB10200</code>, stopp 1 ner</td></tr>
+            <tr><td><code>QM</code></td><td>Ventil</td><td><code>-QM10202</code>, indexeringen</td></tr>
+            <tr><td><code>MA</code></td><td>Motor</td><td><code>-MA21000</code>, bandmotorn</td></tr>
+            <tr><td><code>TA</code></td><td>Frekvensomriktare</td><td><code>-TA21000</code>, styr bandmotorn</td></tr>
+            <tr><td><code>KE</code></td><td>Modul för in- och utgångar</td><td><code>-KE10300</code>, IO-Link-hubben</td></tr>
+            <tr><td><code>SG</code></td><td>Knapp eller brytare</td><td><code>-SG8200</code>, nödstoppet</td></tr>
+            <tr><td><code>W…</code></td><td>Kabel</td><td><code>-WBG10321</code>, givarens kabel</td></tr>
+            <tr><td><code>XG</code></td><td>Kontakt eller fördelare</td><td><code>-XG10321</code>, Y-fördelaren</td></tr>
+          </table>
+        </div>
+        <div>
+          <h3>Siffrorna visar adressen</h3>
+          <p>I robotcellen är namnen numrerade efter adressen i PLC:n. Ta bort sista siffran och sätt en punkt före den:</p>
+          <table class="ord">
+            <tr><th>Namn</th><th>Adress</th><th>Sort</th></tr>
+            <tr><td><code>-BG1032<b>1</b></code></td><td><code>%I1032.<b>1</b></code></td><td>Ingång</td></tr>
+            <tr><td><code>-BG1033<b>1</b></code></td><td><code>%I1033.<b>1</b></code></td><td>Ingång</td></tr>
+            <tr><td><code>-MB1020<b>0</b></code></td><td><code>%Q1020.<b>0</b></code></td><td>Utgång</td></tr>
+            <tr><td><code>-MB1020<b>3</b></code></td><td><code>%Q1020.<b>3</b></code></td><td>Utgång</td></tr>
+          </table>
+          <p class="muted">Givare (B) sitter på ingångar, <code>%I</code>. Ventiler (M) sitter på utgångar, <code>%Q</code>. Kontrollera alltid mot IO-listan: regeln gäller den här cellen, inte alla maskiner.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Olika sorters blad</h2>
+      <table class="ord">
+        <tr><th>Blad</th><th>Visar</th><th>Exempel för Transportör 1</th></tr>
+        <tr><td>Försättsblad</td><td>Projektets namn, kund och datum</td><td>Blad 1</td></tr>
+        <tr><td>Innehållsförteckning</td><td>Alla blad med nummer och titel. Börja här när du letar</td><td>Blad 2 och framåt</td></tr>
+        <tr><td>Layout</td><td>Maskinen uppifrån, med varje givare och ventil utritad där den sitter</td><td>Blad 22, Layout Transportör 1. Det är samma bild som i simulatorn</td></tr>
+        <tr><td>Kretsschema</td><td>Hur varje komponent är kopplad: stift, kablar, ledarfärger och adresser</td><td>Blad 618, givarna. Blad 615, ventilerna</td></tr>
+        <tr><td>Pneumatikschema</td><td>Tryckluften: ventiler, slangar och cylindrar</td><td>Hänvisningarna som börjar med <code>#PN</code></td></tr>
+      </table>
+    </section>
+
+    <section class="card">
+      <h2>Från ritning till program</h2>
+      <p class="lead">Samma givare finns på fyra ställen. Namnet är detsamma överallt, och det är så du hittar mellan dem.</p>
+      <div class="kedja">
+        <div class="led"><b>1. På maskinen</b>Givaren vid stopp 1 på banan heter <code>-BG10321</code>.</div>
+        <div class="led"><b>2. På layouten</b>Blad 22 visar var den sitter. Hänvisningen <code>&amp;Krets+TRP1/618.3</code> pekar till kretsschemat.</div>
+        <div class="led"><b>3. I kretsschemat</b>Blad 618, kolumn 3: givaren går via Y-fördelaren till port X1.1, stift 4. Adressen är <code>I1032.1</code>.</div>
+        <div class="led"><b>4. I programmet</b><code>"+TRP1-BG10321"</code> med adressen <code>%I1032.1</code>. Det står också i IO-listan.</div>
+      </div>
+      <h3>Så använder du schemat när du felsöker</h3>
+      <p>Lysdioden på givaren lyser, men ingången i PLC:n är 0. Då är felet någonstans emellan. Schemat visar vägen, och du kontrollerar en del i taget: givaren, givarens kabel, Y-fördelaren, kabeln till modulen, porten på modulen.</p>
+    </section>
+
+    <section class="card">
+      <h2>Prova själv</h2>
+      <p>Använd bladen ovanför. Klicka på frågan för att se svaret.</p>
+      <details class="fraga"><summary>Vilken adress har givaren <code>-BG10332</code>, och vilket stift går signalen till?</summary><p><code>%I1033.2</code>. Den är den högra givaren på port X1.2, så signalen går till stift 2.</p></details>
+      <details class="fraga"><summary>Vad betyder <code>&amp;Dok+/22.2</code> under <code>-BG10322</code>?</summary><p>En korsreferens: givaren finns också på blad 22, kolumn 2. Det är layouten över Transportör 1.</p></details>
+      <details class="fraga"><summary>Vilken utgång ska vara 1 för att indexeringen vid Inmatning 1 ska gå upp?</summary><p><code>%Q1020.3</code>, spolen <code>-MB10203</code>, INDEXERING TILL. Se blad 615.</p></details>
+      <details class="fraga"><summary>Vid en pil på blad 618 står <code>613.4 / KE10300_0V</code>. Vart ska du bläddra?</summary><p>Till blad 613, kolumn 4. Leta där efter namnet KE10300_0V. Det är modulens 0 V-matning.</p></details>
+      <details class="fraga"><summary>Vilken färg har ledaren som bär signalen från en givare?</summary><p>Svart, BK. Brun (BN) är +24 V och blå (BU) är 0 V.</p></details>
+    </section>
+  </main>
+
+  <script src="js/larkod.js"></script>
+  <script src="js/eplan.js"></script>
+</body>
+</html>

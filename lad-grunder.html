@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LAD-grunder</title>
+  <link rel="stylesheet" href="css/grunder.css">
+  <link rel="stylesheet" href="css/larsidor.css">
+</head>
+<body data-sida="lad">
+  <header class="top">
+    <div class="brand">
+      <strong>LAD-grunder</strong>
+      <span>Ladder (kontaktplan): styrlogiken ritad som ett elschema</span>
+    </div>
+    <div class="ctrl">
+      <button class="btn" id="btnAdr" type="button" aria-pressed="false" title="Visa PLC-adresserna (%I, %Q, %M) vid namnen i LAD, på knapparna och i en tagglista vid ST">Visa adresser</button>
+      <a class="btn" href="start.html" title="Startsidan med alla sidor">⌂ Start</a>
+    </div>
+  </header>
+
+  <main class="page">
+    <section class="card">
+      <h2>Ett elschema som PLC:n kör</h2>
+      <p class="lead">Ladder (LAD) ser ut som ett elschema för reläer. Varje rad kallas en <b>stege</b> eller ett nätverk. Strömmen går från den vänstra skenan, genom kontakterna och fram till spolen. Kommer strömmen fram blir spolen 1.</p>
+      <div class="anatomy del5">
+        <div class="part a2">┃</div><div class="part a3">–| |–</div><div class="part a4">–|/|–</div><div class="part a1">–( )–</div><div class="part a2">┃</div>
+        <div class="what a2"><b>Vänster skena.</b> Här finns spänningen. Allt börjar här.</div>
+        <div class="what a3"><b>Slutande kontakt.</b> Leder när signalen är 1.</div>
+        <div class="what a4"><b>Brytande kontakt.</b> Leder när signalen är 0.</div>
+        <div class="what a1"><b>Spole.</b> Det som styrs. Blir 1 när strömmen kommer fram.</div>
+        <div class="what a2"><b>Höger skena.</b> Här tar strömmen slut.</div>
+      </div>
+      <p>Det är ingen riktig ström. PLC:n räknar ut stegarna uppifrån och ned, om och om igen, många gånger per sekund. Grönt i bilderna betyder att ”strömmen” kommer fram dit.</p>
+      <p class="muted">I exemplen nedanför ser du ladder och samma logik i Structured Text. Tryck på knapparna. Knappen <b>Visa adresser</b> uppe till höger visar också adressen i PLC:n för varje namn: <code>%I</code> är en ingång, <code>%Q</code> en utgång och <code>%M</code> ett minne.</p>
+    </section>
+
+    <div id="exempel" class="stack"></div>
+
+    <section class="card">
+      <h2>Ordlista</h2>
+      <div class="cols">
+        <table class="ord">
+          <tr><th>Symbol</th><th>Heter</th><th>I ST</th></tr>
+          <tr><td><code>–| |–</code></td><td>Slutande kontakt. Leder när signalen är 1</td><td><code>Start</code></td></tr>
+          <tr><td><code>–|/|–</code></td><td>Brytande kontakt. Leder när signalen är 0</td><td><code>NOT Stopp</code></td></tr>
+          <tr><td><code>–( )–</code></td><td>Spole. Blir 1 eller 0 varje varv</td><td><code>Motor := …;</code></td></tr>
+          <tr><td><code>–(S)–</code></td><td>Sätt-spole. Blir 1 och stannar där</td><td><code>IF … THEN Motor := TRUE;</code></td></tr>
+          <tr><td><code>–(R)–</code></td><td>Återställ-spole. Blir 0 och stannar där</td><td><code>IF … THEN Motor := FALSE;</code></td></tr>
+        </table>
+        <table class="ord">
+          <tr><th>Symbol</th><th>Heter</th><th>I ST</th></tr>
+          <tr><td>I serie</td><td>Kontakter efter varandra. Alla måste leda</td><td><code>AND</code></td></tr>
+          <tr><td>Parallellt</td><td>Kontakter på varsin gren. Det räcker med en</td><td><code>OR</code></td></tr>
+          <tr><td><code>–|P|–</code></td><td>Positiv flank. Leder ett enda varv när signalen går från 0 till 1</td><td><code>R_TRIG</code></td></tr>
+          <tr><td>TON</td><td>Tillslagsfördröjning. Q blir 1 när IN har varit 1 i tiden PT</td><td><code>tVanta(IN := …, PT := T#2s);</code></td></tr>
+          <tr><td>TOF</td><td>Frånslagsfördröjning. Q blir 1 direkt och 0 när IN har varit 0 i tiden PT</td><td><code>tEfter(IN := …, PT := T#3s);</code></td></tr>
+          <tr><td>CTUD</td><td>Räknare upp och ner. CU räknar upp, CD ner, R nollställer. CV är värdet</td><td><code>cPal(CU := …, CD := …, R := …, PV := 5);</code></td></tr>
+          <tr><td>CMP ==</td><td>Jämförelse. Leder när talen är lika</td><td><code>steg = 10</code></td></tr>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Vanliga fel i ladder</h2>
+      <div class="cols">
+        <ul>
+          <li><b>Samma spole i två stegar.</b> Båda körs, och den nedersta vinner. Använd en spole per utgång, eller S och R.</li>
+          <li><b>S utan R.</b> En sätt-spole som aldrig återställs blir aldrig 0 igen.</li>
+          <li><b>Självhållningen saknas.</b> Motorn stannar så fort du släpper Start.</li>
+        </ul>
+        <ul>
+          <li><b>Brytande knapp och brytande kontakt blandas ihop.</b> På riktiga maskiner är stoppknappen ofta brytande: signalen är 1 när ingen trycker, så att en trasig kabel stoppar maskinen. Då ska programmet ha en <i>slutande</i> kontakt för Stopp. Kontrollera alltid i schemat hur knappen är kopplad.</li>
+          <li><b>Ordningen glöms bort.</b> Stegarna körs uppifrån och ned. En kontakt som läser en spole längre ned får värdet från förra varvet.</li>
+        </ul>
+      </div>
+      <p>I simulatorn skriver du programmet i ST, men med knappen <b>LAD</b> ovanför editorn ser du det som ladder. Läs också ST-grunder, där samma exempel visas i ST och FBD.</p>
+    </section>
+  </main>
+
+  <script src="js/larkod.js"></script>
+  <script src="js/stgrunder.js"></script>
+</body>
+</html>

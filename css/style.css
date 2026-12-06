@@ -1,0 +1,895 @@
+:root {
+  --bg: #eef1f4;
+  --card: #ffffff;
+  --ink: #1d2733;
+  --muted: #66727f;
+  --line: #d6dce2;
+  --accent: #0b6bcb;
+  --on: #22a447;
+  --on-bg: #dcf3e2;
+  --off-bg: #f1f3f5;
+  --warn: #e08a00;
+  --bad: #d23b3b;
+  --mono: "Cascadia Mono", Consolas, "Courier New", monospace;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 14px/1.4 "Segoe UI", system-ui, sans-serif;
+}
+.muted { color: var(--muted); font-weight: normal; }
+code { font-family: var(--mono); }
+
+/* ---- Toppfält ---- */
+.top {
+  /* Får det inte plats på en rad hamnar verktygen på en egen rad. */
+  display: flex; align-items: center; gap: 12px 28px; flex-wrap: wrap;
+  padding: 16px 22px; color: #fff;
+  background: linear-gradient(90deg, #0d2b4a 0%, #134070 55%, #0f3560 100%);
+  border-bottom: 3px solid #f0a020;
+  box-shadow: 0 2px 6px #0003;
+}
+.brand { display: flex; flex-direction: column; padding-left: 12px; border-left: 4px solid #f0a020; white-space: nowrap; }
+.brand strong { font-size: 20px; letter-spacing: .2px; }
+.brand span { color: #a9c3dd; font-size: 13px; margin-top: 2px; }
+/* PLC:n: läget och RUN/STOP överst, programmet och cykeltiden på raden under. */
+.plc-bar {
+  display: flex; flex-direction: column; gap: 5px; min-width: 0;
+  padding: 7px 14px; border-radius: 8px; background: #0a1f36aa; border: 1px solid #ffffff1f;
+}
+.plc-row { display: flex; align-items: center; gap: 10px; }
+.plc-sub { display: flex; gap: 12px; min-height: 15px; font-size: 12px; white-space: nowrap; min-width: 0; }
+.plc-name { font-family: var(--mono); color: #a9c3dd; }
+.plc-state { font-weight: 700; width: 44px; }
+.plc-prog { color: #d7e4f0; max-width: 360px; overflow: hidden; text-overflow: ellipsis; }
+.plc-prog.differs { color: #ffd23f; }
+.top .muted { color: #a9c3dd; font-family: var(--mono); font-size: 12px; }
+.plc-bar .btn { padding: 3px 12px; font-weight: 600; }
+/* Verktygen till höger, på samma rad. */
+.top-tools { display: flex; align-items: center; gap: 10px; margin-left: auto; white-space: nowrap; min-width: 0; }
+.top-tools > * { flex-shrink: 0; }
+/* Titeln och PLC-rutan krymper aldrig. Blir det trångt kortas brickan. */
+.brand, .plc-bar { flex-shrink: 0; }
+/* Vald felkod i felsökningsövningen. Gul ram när läraren är inloggad. */
+.ovn-badge {
+  display: flex; align-items: center; gap: 6px; padding: 4px 12px; margin-right: 6px;
+  border-radius: 999px; border: 1px solid #ffffff40; background: #0a1f36; color: #fff;
+  font: inherit; font-size: 13px; cursor: default;
+}
+.top-tools > .ovn-badge { flex-shrink: 1; min-width: 0; overflow: hidden; white-space: nowrap; }
+.ovn-badge .ovn-lbl { color: #a9c3dd; font-weight: 600; }
+.ovn-badge b { font: 700 16px var(--mono); }
+.ovn-prog { max-width: 220px; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: #d7e4f0; }
+.ovn-prog.differs { color: #ffd23f; }
+.top-tools > .ovn-badge.tch-on { flex-shrink: 0; overflow: visible; }
+.ovn-badge.tch-on { border-color: #f0a020; box-shadow: 0 0 0 1px #f0a020 inset; cursor: pointer; }
+.ovn-badge.tch-on .ovn-lbl { color: #f0a020; }
+.top .btn.tch-out { border-color: #f0a020; color: #ffd27a; margin-right: 6px; }
+.top .btn.tch-out:hover { background: #f0a02033; }
+#tchEnd kbd { font: 11px var(--mono); padding: 1px 5px; margin-left: 4px; border: 1px solid #b8c2cc; border-bottom-width: 2px; border-radius: 4px; background: #fff; color: var(--muted); }
+.speed { display: flex; align-items: center; gap: 6px; color: #a9c3dd; font-size: 13px; }
+.speed select { background: #0a1f36; color: #fff; border: 1px solid #ffffff33; border-radius: 6px; padding: 4px 6px; font: inherit; }
+.sound { display: flex; align-items: center; gap: 8px; padding-left: 6px; }
+.sound-vol { width: 90px; accent-color: #f0a020; }
+.sep { width: 1px; height: 26px; background: #ffffff2e; margin: 0 4px; }
+@media (max-width: 1000px) {
+  .top-tools { flex-wrap: wrap; }
+}
+.state-led { width: 14px; height: 14px; border-radius: 50%; border: 1px solid #0006; }
+.state-led.run { background: #34d058; box-shadow: 0 0 8px #34d058; }
+.state-led.stop { background: #f0a020; }
+.state-led.fault { background: #ff4d4d; box-shadow: 0 0 8px #ff4d4d; }
+
+.btn {
+  font: inherit; padding: 5px 12px; border-radius: 6px; cursor: pointer;
+  border: 1px solid var(--line); background: #f7f9fa; color: var(--ink);
+}
+.btn:hover { background: #eaeef2; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.primary:hover { background: #095aab; }
+.top .btn { background: #ffffff14; border-color: #ffffff33; color: #fff; text-decoration: none; }
+.top .btn:hover { background: #ffffff2b; }
+.top .btn.active { background: #f0a02033; border-color: #f0a020; }
+#btnRun:hover { background: #22a44766; border-color: #34d058; }
+#btnStop:hover { background: #d23b3b66; border-color: #ff6b6b; }
+
+/* ---- Inställningar ---- */
+.settings {
+  padding: 0; border: 1px solid var(--line); border-radius: 10px; color: var(--ink);
+  width: min(620px, calc(100vw - 32px)); box-shadow: 0 12px 40px #0004;
+}
+.settings::backdrop { background: #1d273366; }
+.set-body { padding: 14px 18px 18px; }
+.set-head { display: flex; align-items: center; justify-content: space-between; }
+.settings h2 { margin: 0; font-size: 17px; }
+.settings h3 { margin: 14px 0 4px; font-size: 14px; }
+.settings p { margin: 0 0 8px; font-size: 13px; }
+.set-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 520px) { .set-cols { grid-template-columns: 1fr; } }
+.settings fieldset { border: 1px solid var(--line); border-radius: 6px; margin: 0; padding: 6px 10px 8px; }
+.settings legend { font-weight: 600; padding: 0 4px; }
+.set-list label, .set-faults label { display: flex; align-items: center; gap: 6px; padding: 2px 0; cursor: pointer; }
+.set-faults label { gap: 8px; margin-bottom: 6px; }
+.set-list2 { display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; }
+@media (max-width: 520px) { .set-list2 { grid-template-columns: 1fr; } }
+.set-check { display: flex; align-items: center; gap: 6px; margin: 4px 0 8px; cursor: pointer; }
+.set-faults select { max-width: 100%; }
+.set-row { display: flex; gap: 8px; margin-top: 10px; }
+.set-faults { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 10px; }
+.set-faults summary { cursor: pointer; font-weight: 600; color: var(--muted); }
+.set-faults[open] summary { margin-bottom: 8px; color: var(--ink); }
+/* Lärarläget för felsökningsövningen */
+.teacher { width: min(560px, calc(100vw - 32px)); }
+.tch-login { display: flex; align-items: center; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.tch-err { color: #b3261e; font-size: 13px; }
+.tch-sel { display: flex; align-items: center; gap: 8px; }
+.tch-sel select { flex: 1; min-width: 0; }
+.rep-form label { display: grid; gap: 3px; margin-top: 10px; font-weight: 600; }
+.rep-form select { max-width: 100%; font-weight: 400; }
+#repSvar { margin-top: 12px; }
+#repSvar.rep-ok { border-color: #1e7b34; background: #eaf6ec; }
+#repSvar.rep-nej { border-color: #e7c27a; background: #fff6e5; }
+.tch-status { padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; line-height: 1.5; }
+
+/* ---- Layout ---- */
+.layout {
+  display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 14px; padding: 14px 16px;
+}
+@media (max-width: 1100px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+.col-left, .col-right { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; min-width: 0; }
+.card-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
+.card-head h2 { font-size: 15px; margin: 0; margin-right: auto; }
+
+/* ---- Anläggningen (SVG), uppifrån som EPLAN-blad 22 ---- */
+.plant-card { grid-column: 1 / -1; }
+.plant-wrap { overflow-x: auto; }
+#plant { width: 100%; min-width: 1100px; height: auto; display: block; background: #fbfcfd; }
+:is(#plant, #trp2Svg) .title { font: 600 18px "Segoe UI", sans-serif; fill: var(--ink); }
+:is(#plant, #trp2Svg) .subtitle { font: 12px "Segoe UI", sans-serif; fill: var(--muted); }
+:is(#plant, #trp2Svg) .frame { fill: #eef1f5; stroke: #1c2a6b; stroke-width: 1.5; }
+:is(#plant, #trp2Svg) .strand { fill: #4a5563; transition: fill 0.3s; }
+:is(#plant, #trp2Svg) .strand-marks { stroke: #c9d1d9; stroke-width: 3; stroke-dasharray: 10 8; }
+/* Bandet går: blå band med gula, rörliga markeringar, så att det syns på håll */
+#plant.running .strand { fill: #2b6cb0; }
+#plant.running .strand-marks { stroke: #ffd23f; stroke-width: 4; }
+:is(#plant, #trp2Svg) .endcap { fill: #3a4048; }
+:is(#plant, #trp2Svg) .laser-zone { fill: #2a2d33; fill-opacity: 0.28; stroke: #111; stroke-width: 2.5; }
+:is(#plant, #trp2Svg) .laser-name { font: 600 11px Arial, sans-serif; fill: #111; }
+:is(#plant, #trp2Svg) .laser-plate { fill: #fff; stroke: #4a5160; }
+:is(#plant, #trp2Svg) .trp3-belt { fill: #2453c8; stroke: #12307a; }
+:is(#plant, #trp2Svg) .laser-led { fill: #5a1a1a; stroke: #2b0b0b; }
+:is(#plant, #trp2Svg) .laser-led.on { fill: #ff2a2a; stroke: #ff8a8a; filter: drop-shadow(0 0 6px #ff2a2a); }
+:is(#plant, #trp2Svg) .laser-glow { fill: #ff2a2a; opacity: 0; pointer-events: none; transition: opacity 0.15s; }
+:is(#plant, #trp2Svg) .laser-glow.on { opacity: 0.22; }
+:is(#plant, #trp2Svg) .shaft { stroke: #8a949e; stroke-width: 4; }
+:is(#plant, #trp2Svg) .motor { fill: #c9b26b; stroke: #6b5a1e; stroke-width: 1.5; }
+:is(#plant, #trp2Svg) .motor.on { fill: #3cc46a; stroke: #1e7a3c; }
+:is(#plant, #trp2Svg) .motor-m { fill: #2b2b2b; font: 700 14px sans-serif; }
+:is(#plant, #trp2Svg) .index { fill: #dfe6f3; stroke: #8aa0c8; stroke-dasharray: 4 3; }
+:is(#plant, #trp2Svg) .index.up { fill: #9fb8e8; stroke: #2f5fb3; stroke-dasharray: none; }
+:is(#plant, #trp2Svg) .station { font: 600 11px "Segoe UI", sans-serif; fill: #fff; }
+:is(#plant, #trp2Svg) .pallet { fill: #a7aebb; stroke: #5b6472; stroke-width: 1.5; }
+:is(#plant, #trp2Svg) .lifted .pallet { stroke: #2f5fb3; stroke-width: 3; filter: drop-shadow(3px 3px 2px #0005); }
+:is(#plant, #trp2Svg) .pallet-id { fill: #1d2733; font: 700 14px Arial, sans-serif; }
+:is(#plant, #trp2Svg) .pallet-id-ring { fill: #fff; stroke: #3a4250; stroke-width: 1.5; }
+:is(#plant, #trp2Svg) .module { fill: #1b1d21; stroke: #4a4f57; stroke-width: 1.2; }
+:is(#plant, #trp2Svg) .module-inside { fill: #2a2d33; }
+:is(#plant, #trp2Svg) .module-textured { fill: #6e757f; }
+:is(#plant, #trp2Svg) .laser-spark-glow { fill: #ff7a1a; opacity: 0.9; }
+:is(#plant, #trp2Svg) .laser-spark-core { fill: #fff3b0; }
+:is(#plant, #trp2Svg) .laser-spark-dot { fill: #ffe066; }
+:is(#plant, #trp2Svg) .cell { fill: #2f6fd0; stroke: #1c4a91; stroke-width: 0.4; }
+:is(#plant, #trp2Svg) .cell-top { fill: #f2f4f6; }
+:is(#plant, #trp2Svg) .cell-pole { fill: #9aa3ad; }
+:is(#plant, #trp2Svg) .cell-pole.plus { fill: #e0302a; }
+:is(#plant, #trp2Svg) .cell-pole.minus { fill: #1a1a1a; }
+:is(#plant, #trp2Svg) .busbar { fill: #c87533; stroke: #7a3f12; stroke-width: 0.6; }
+:is(#plant, #trp2Svg) .stud { fill: #e3e6ea; stroke: #6b7280; stroke-width: 0.3; }
+:is(#plant, #trp2Svg) .badge circle { stroke: #fff; stroke-width: 1.5; }
+:is(#plant, #trp2Svg) .badge.ok circle { fill: #22a447; }
+:is(#plant, #trp2Svg) .badge.fel circle { fill: #d23b3b; }
+:is(#plant, #trp2Svg) .badge text { fill: #fff; font: 700 11px sans-serif; }
+:is(#plant, #trp2Svg) .index.busy { fill: #f2d16b; stroke: #b08a00; stroke-dasharray: none; }
+:is(#plant, #trp2Svg) .robot .pallet { stroke: #e0a800; stroke-width: 4; }
+:is(#plant, #trp2Svg) .stop { fill: #9aa1a8; stroke: #5c6773; }
+:is(#plant, #trp2Svg) .stop.up { fill: #1a1a1a; stroke: #000; }
+/* Stoppen på Transportör 1: kropp, spärr och riktningspil. Framriktning blå, bakriktning orange. */
+#plant .stop .stop-body { fill: #dbe4f0; stroke: #2f5fb3; stroke-width: 1.2; }
+#plant .stop.back .stop-body { fill: #f6e3cf; stroke: #b4610f; }
+#plant .stop .stop-dir { fill: #2f5fb3; stroke: none; }
+#plant .stop.back .stop-dir { fill: #b4610f; }
+#plant .stop .stop-latch { fill: #b9c0c7; stroke: #5c6773; stroke-width: .8; }
+#plant .stop.up .stop-latch { fill: #1a1a1a; stroke: #000; }
+/* Indexeringen PE 2 från CAD: lyftplattan (färgen visar läget) och linjerna ovanpå. */
+#plant .index-unit .index { fill: #d5dbe2; stroke: none; }
+#plant .index-unit .index.up { fill: #9fb8e8; }
+#plant .index-unit .index.busy { fill: #f2d16b; }
+#plant .index-cad { fill: none; stroke: #3a4552; stroke-width: .7; }
+#plant .index-cad.sense { stroke: #1f6fd0; }
+/* Paletterna kan döljas (knappen Paletter): bara konturen och numret syns. */
+#plant .pallet-outline { fill: none; stroke: none; pointer-events: none; }
+#plant.pallets-hidden .pal > :not(.pallet-outline):not(.pallet-id-ring):not(.pallet-id) { display: none; }
+#plant.pallets-hidden .pallet-outline { stroke: #2f5fb3; stroke-width: 1.5; stroke-dasharray: 5 3; }
+#plant.pallets-hidden .pallet-id-ring { fill: #ffffffcc; }
+.plant-tools {
+  position: absolute; z-index: 3; bottom: 8px; left: 8px; display: flex; gap: 4px;
+  padding: 3px; background: #ffffffe6; border: 1px solid #9aa5b1; border-radius: 6px; font: 12px "Segoe UI", sans-serif;
+}
+.plant-tools button { height: 26px; padding: 0 9px; border: 1px solid #c5ccd4; border-radius: 4px; background: #f7f9fa; color: var(--ink); font: inherit; cursor: pointer; }
+.plant-tools button:hover { background: #e8f1fb; }
+.plant-tools button[aria-pressed="true"] { background: #2f5fb3; border-color: #2f5fb3; color: #fff; }
+:is(#plant, #trp2Svg) .sensor { fill: #f08a1c; stroke: #8a4a00; stroke-width: 1; }
+:is(#plant, #trp2Svg) .sensor.on { fill: #34d058; stroke: #1e8a3a; }
+/* Färgen på pilar, ramar och zoner kommer från stationen (attribut i view.js). */
+:is(#plant, #trp2Svg) .leader { stroke-width: 1.3; opacity: 0.85; }
+:is(#plant, #trp2Svg) .arrow-head { fill: #1f4fd8; }
+:is(#plant, #trp2Svg) .block { fill: #fff; stroke-width: 1.5; }
+:is(#plant, #trp2Svg) .block-title { font: 600 11px "Segoe UI", sans-serif; fill: #fff; }
+:is(#plant, #trp2Svg) .block-sep { stroke: #dde2e7; }
+:is(#plant, #trp2Svg) .zone { fill-opacity: 0.1; }
+:is(#plant, #trp2Svg) .sig { font: 10px var(--mono); cursor: help; }
+:is(#plant, #trp2Svg) .sig-name { fill: var(--ink); font-weight: 600; }
+:is(#plant, #trp2Svg) .sig-addr { fill: var(--accent); }
+:is(#plant, #trp2Svg) .dot { fill: #e3e7eb; stroke: #9aa5b1; }
+:is(#plant, #trp2Svg) .dot.on { fill: #34d058; stroke: #1e8a3a; }
+:is(#plant, #trp2Svg) .count { fill: var(--ink); font: 600 13px "Segoe UI", sans-serif; }
+
+.tools { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 10px; }
+.tools label { display: flex; align-items: center; gap: 4px; cursor: pointer; }
+.tools-sep { flex: 1; }
+.legend { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; }
+.legend .lg { display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-left: 8px; }
+.legend .lg.module { background: #1b1d21; border: 1px solid #4a4f57; }
+.legend .lg.cell { background: linear-gradient(#f2f4f6 60%, #2f6fd0 60%); border: 1px solid #1c4a91; height: 7px; width: 16px; }
+.legend .lg.busbar { background: #c87533; height: 5px; }
+.legend .lg.busy { background: #f2d16b; border: 1px solid #b08a00; }
+
+/* ---- Manöverpanel, som huvudpanelen i cellen ---- */
+.panel-card { margin: 12px auto 0; max-width: 1100px; }
+.panel-row { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-end; justify-content: center; }
+/* Svart panel med grå skyltar ovanför knapparna, som i cellen */
+.mpanel {
+  display: flex; gap: 6px; align-items: center; flex-wrap: wrap; padding: 14px 16px 10px;
+  background: #141518; border-top: 3px solid #b9bec3; border-bottom: 3px solid #b9bec3; border-radius: 2px;
+}
+.mpc code, .tower code { color: var(--accent); font-weight: normal; font-size: 10px; }
+.mpc code { color: #8fb8ff; }
+.mpc { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 84px; }
+.mpc.estop-c { width: 96px; }
+.plate {
+  width: 78px; min-height: 36px; display: flex; flex-direction: column; justify-content: center;
+  background: linear-gradient(#e2e4e6, #c4c8cc); border-radius: 2px; box-shadow: 0 1px 2px #000a;
+  font: 600 8.5px/1.25 Arial, sans-serif; text-align: center; color: #333;
+}
+.estop-c .plate { background: #ffd400; color: #111; font-size: 12px; font-weight: 700; width: 84px; }
+.keysw {
+  width: 50px; height: 50px; border-radius: 50%; cursor: pointer; position: relative;
+  background: radial-gradient(circle, #3a3f45 45%, #c9ced3 47%, #8a949e 70%); border: 2px solid #5f6973;
+}
+.keysw .key {
+  position: absolute; left: 50%; top: 50%; width: 6px; height: 22px; margin: -11px 0 0 -3px;
+  background: #d9dde1; border-radius: 2px; transition: transform 0.15s; transform: rotate(0deg);
+}
+.keysw.on .key { transform: rotate(90deg); background: #ffd400; }
+.rfid {
+  margin-left: 12px; width: 150px; height: 96px; cursor: pointer; position: relative; border-radius: 6px;
+  background: linear-gradient(#566069, #3d454d); border: 3px solid #23282d; color: #d6dade;
+}
+.rfid-name { position: absolute; right: 8px; top: 5px; font: 10px Arial, sans-serif; }
+.rfid-mark { position: absolute; left: 50%; top: 56%; width: 34px; height: 34px; margin: -17px 0 0 -17px; border: 2px solid #c4cad0; border-radius: 50%; }
+.rfid-mark::before, .rfid-mark::after { content: ""; position: absolute; background: #c4cad0; }
+.rfid-mark::before { left: -8px; right: -8px; top: 15px; height: 2px; }
+.rfid-mark::after { top: -8px; bottom: -8px; left: 15px; width: 2px; }
+.rfid-led { position: absolute; right: 10px; top: 22px; width: 6px; height: 6px; border-radius: 50%; background: #3ad04f; }
+.rfid.read .rfid-led { background: #ffd400; box-shadow: 0 0 8px #ffd400; }
+/* Bild ovanför taggläsaren när musen är över den: håll fram RFID-taggen. */
+.rfid-wrap { position: relative; display: inline-block; }
+.rfid-pic {
+  display: none; position: absolute; bottom: calc(100% + 8px); right: 0; z-index: 30;
+  width: 272px; padding: 6px; background: #fff; border: 2px solid #3b4148; box-shadow: 0 4px 14px #0006;
+  color: #222; font-size: 12px; line-height: 1.35; pointer-events: none;
+}
+.rfid-pic img { display: block; width: 100%; height: auto; margin-bottom: 5px; }
+.rfid:hover + .rfid-pic, .rfid:focus-visible + .rfid-pic { display: block; }
+/* RFID-taggarna under läsaren: svarta droppformade nyckelbrickor med hål upptill. */
+.rfid-tags { display: flex; justify-content: center; gap: 16px; margin: 5px 0 0 12px; }
+.rfid-tag {
+  position: relative; width: 44px; height: 54px; padding: 0; border: 0; cursor: grab; touch-action: none; user-select: none;
+  background: none; filter: drop-shadow(0 3px 2px #0007);
+}
+.rfid-tag::before {
+  content: ""; position: absolute; inset: 0;
+  background: radial-gradient(circle at 35% 35%, #4a4a4a, #151515 70%);
+  border: 1.5px solid #8a929a;
+  border-radius: 45% 45% 50% 50% / 30% 30% 70% 70%;
+  -webkit-mask: radial-gradient(circle 5px at 50% 9px, #0000 98%, #000);
+          mask: radial-gradient(circle 5px at 50% 9px, #0000 98%, #000);
+}
+.rfid-tag.admin::before { background: radial-gradient(circle at 35% 35%, #b33a3a, #5a1010 70%); }
+.rfid-tag span { position: relative; display: block; margin-top: 24px; font: 700 9px Arial, sans-serif; color: #fff; text-align: center; }
+.rfid-tag:hover::before { border-color: #1f6fd0; }
+.rfid-tag:focus-visible { outline: 2px solid #1f6fd0; outline-offset: 2px; }
+.rfid-tag.dras { cursor: grabbing; z-index: 40; }
+/* Inloggad med taggen: grön ring och ett litet märke. */
+.rfid-tag.in::before { border: 2.5px solid #3ad04f; box-shadow: 0 0 8px #3ad04f; }
+.rfid-tag.in::after { content: "✓"; position: absolute; right: -6px; top: 10px; width: 16px; height: 16px; border-radius: 50%; background: #3ad04f; color: #fff; font: 700 11px/16px Arial, sans-serif; text-align: center; }
+.hmi-login { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; font-size: 11px; }
+#hmiLogin.in { background: linear-gradient(#5fd06a, #2e9a3a); color: #fff; border-color: #1e6e28; }
+.plate-small { font-size: 8px; font-weight: normal; }
+.lb {
+  width: 50px; height: 50px; border-radius: 50%; cursor: pointer; touch-action: none;
+  border: 4px solid #8a949e; box-shadow: 0 3px 0 #5f6973;
+}
+.lb.pressed { transform: translateY(3px); box-shadow: 0 0 0 #5f6973; }
+.lb.green { background: #4f7a35; }
+.lb.green.lit { background: #8cff3a; box-shadow: 0 3px 0 #5f6973, 0 0 14px #8cff3a; }
+.lb.white { background: #b9bec3; }
+.lb.white.lit { background: #ffffff; box-shadow: 0 3px 0 #5f6973, 0 0 14px #ffffff; }
+.lb.yellow { background: #9a7c10; }
+.lb.yellow.raised.lit { background: #ffd400; box-shadow: 0 5px 0 #7a6400, 0 0 14px #ffd400; }
+.lb.yellow.raised { box-shadow: 0 5px 0 #7a6400; }
+.lb.blue { background: #234a80; }
+.lb.blue.lit { background: #3a8dff; box-shadow: 0 3px 0 #5f6973, 0 0 14px #3a8dff; }
+.lb.red { background: #842424; }
+.lb.red.lit { background: #ff3b3b; box-shadow: 0 3px 0 #5f6973, 0 0 14px #ff3b3b; }
+.lb.blue.blink { animation: blink-blue 1s steps(1, end) infinite; }
+@keyframes blink-blue {
+  0% { background: #3a8dff; box-shadow: 0 3px 0 #5f6973, 0 0 14px #3a8dff; }
+  50% { background: #234a80; box-shadow: 0 3px 0 #5f6973; }
+}
+.tower { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.tw { width: 34px; height: 30px; border-radius: 4px; border: 1px solid #0005; opacity: 0.3; }
+.tw.red { background: #e03030; color: #ff3030; }
+.tw.yellow { background: #f2c200; color: #ffd000; }
+.tw.green { background: #25b04d; color: #30e060; }
+.tw.lit { opacity: 1; box-shadow: 0 0 12px currentColor; }
+.tw-pole { width: 8px; height: 46px; background: #7a8693; }
+.panel-note { font-size: 12px; margin: 8px 0 0; }
+.estop {
+  width: 62px; height: 62px; border-radius: 50%; cursor: pointer;
+  background: radial-gradient(circle at 40% 35%, #ff5a5a, #b80f0f 70%);
+  border: 7px solid #f2c200; box-shadow: 0 4px 0 #8a6f00;
+}
+.estop.pressed { transform: translateY(4px) scale(0.96); box-shadow: 0 0 0 #8a6f00; }
+.selector {
+  width: 54px; height: 54px; border-radius: 50%; cursor: pointer; position: relative;
+  background: #2b333b; border: 5px solid #8a949e;
+}
+.selector .knob {
+  position: absolute; left: 50%; top: 50%; width: 10px; height: 36px; margin: -18px 0 0 -5px;
+  background: #e6e9ec; border-radius: 4px; transition: transform 0.15s;
+}
+.selector.auto .knob { transform: rotate(-45deg); }
+.selector.man .knob { transform: rotate(45deg); }
+
+/* ---- Editor ---- */
+.editor {
+  display: flex; height: 420px; border: 1px solid var(--line); border-radius: 6px; overflow: hidden;
+  font: 13px/18px var(--mono); background: #fbfcfd;
+}
+#gutter {
+  margin: 0; padding: 8px 8px 8px 4px; min-width: 40px; text-align: right; color: #9aa5b1;
+  background: #f1f3f5; overflow: hidden; user-select: none; font: inherit;
+}
+#gutter b { color: #fff; background: var(--bad); border-radius: 3px; padding: 0 3px; }
+#code {
+  flex: 1; border: 0; outline: none; resize: none; padding: 8px 10px; margin: 0;
+  font: inherit; color: var(--ink); background: transparent; tab-size: 4; white-space: pre; overflow: auto;
+}
+.file-name { font: 12px var(--mono); color: var(--accent); font-weight: normal; margin-left: 6px; }
+.msg { margin-top: 8px; padding: 7px 10px; border-radius: 6px; font-size: 13px; min-height: 34px; }
+.msg.ok { background: var(--on-bg); color: #145c2b; }
+.msg.err { background: #fde3e3; color: #8b1a1a; }
+.msg.info { background: #e7f0fb; color: #1d4f86; }
+
+/* ---- Bevakningstabell ---- */
+.watch-wrap { max-height: 520px; overflow: auto; }
+.watch { width: 100%; border-collapse: collapse; font-size: 13px; }
+.watch th { position: sticky; top: 0; background: #f1f3f5; text-align: left; padding: 5px 8px; font-weight: 600; }
+.watch td { padding: 3px 8px; border-top: 1px solid #eef0f2; white-space: nowrap; }
+.watch td.name { font-family: var(--mono); }
+.watch td.addr { font-family: var(--mono); color: var(--accent); }
+.watch td.type { color: var(--muted); }
+.watch td.comment { color: var(--muted); white-space: normal; min-width: 160px; }
+.watch td.val { font-family: var(--mono); font-weight: 600; min-width: 90px; }
+.watch td.val.on { background: var(--on-bg); color: #145c2b; }
+.watch td.val.off { color: #8a949e; }
+.watch tr.section td { background: #e9edf1; font-weight: 600; font-size: 12px; color: var(--muted); padding-top: 6px; }
+
+/* ---- Eget fönster: kortet fyller hela fönstret ---- */
+.float-place { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+/* Båda korten i samma fönster: under varandra, eller sida vid sida när fönstret är brett. */
+/* Är fönstret litet går det att rulla, i stället för att editorn kläms ihop. */
+.float-body { height: 100vh; margin: 0; padding: 10px; display: flex; flex-direction: column; gap: 10px; overflow: auto; }
+@media (min-width: 1200px) { .float-body { flex-direction: row; } }
+.float-body > .card { flex: 1; min-width: 0; min-height: 340px; display: flex; flex-direction: column; }
+.float-body .editor, .float-body .diagram-wrap, .float-body .watch-wrap { flex: 1; min-height: 120px; height: auto; max-height: none; }
+.float-body .diagram-wrap { display: flex; flex-direction: column; }
+.float-body .diagram { flex: 1; min-height: 0; height: auto; }
+
+/* ---- ST / FBD / LAD ---- */
+[hidden] { display: none !important; }
+.lang { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.lang button { font: 600 12px var(--mono); padding: 5px 10px; border: 0; background: #f7f9fa; color: var(--ink); cursor: pointer; }
+.lang button + button { border-left: 1px solid var(--line); }
+.lang button.active { background: var(--accent); color: #fff; }
+.diagram-wrap { border: 1px solid var(--line); border-radius: 6px; background: #fbfcfd; }
+.diagram-note { font-size: 12px; padding: 6px 10px; border-bottom: 1px solid var(--line); background: #f1f3f5; }
+.diagram { height: 420px; overflow: auto; padding: 4px 10px 10px; }
+.net-head { font-size: 12px; color: var(--muted); margin: 10px 0 2px; padding-top: 6px; border-top: 1px solid #e3e7eb; white-space: nowrap; }
+.net-head b { color: var(--ink); }
+.net-head span { font-family: var(--mono); }
+.net { display: block; }
+.net .wire, .net .sym { stroke: #1d2733; stroke-width: 1.5; fill: none; }
+.net .rail { stroke: #1d2733; stroke-width: 3; }
+.net .sym-box, .net .fb-box { fill: #fff; stroke: #1d2733; stroke-width: 1.5; }
+.net .neg { fill: #fff; stroke: #1d2733; stroke-width: 1.5; }
+.net .op { font: 11px var(--mono); fill: var(--accent); }
+.net .pin { font: 10px var(--mono); fill: var(--muted); }
+.net .box-title { font: 700 11px var(--mono); fill: var(--ink); }
+.net .box-small { font: 9px var(--mono); fill: var(--muted); }
+.net .box-op { font: 700 12px var(--mono); fill: var(--ink); }
+/* Online: grönt när kontakten leder eller spolen är till, som i TIA */
+.net .contact.on .sym, .net .coil.on .sym { stroke: #22a447; stroke-width: 2.5; }
+.net .contact.on .op, .net .coil.on .op { fill: #138a3a; font-weight: 700; }
+.net .coil.on .fb-box { stroke: #22a447; stroke-width: 2.5; }
+.net text.op.on { fill: #138a3a; font-weight: 700; }
+
+/* ---- Robotar och vision, uppifrån ---- */
+:is(#plant, #trp2Svg) .robot-plate { fill: #b9c0c7; stroke: #7a8693; }
+:is(#plant, #trp2Svg) .robot-base { fill: #f2f3f4; stroke: #2e353d; stroke-width: 2; }
+:is(#plant, #trp2Svg) .robot-link-o { stroke: #2e353d; stroke-linecap: round; }
+:is(#plant, #trp2Svg) .robot-link { stroke: #f2f3f4; stroke-linecap: round; }
+:is(#plant, #trp2Svg) .robot-joint { fill: #d5dade; stroke: #2e353d; stroke-width: 1.5; }
+:is(#plant, #trp2Svg) .gripper { fill: #e07b00; stroke: #7a4300; }
+:is(#plant, #trp2Svg) .robot.busy .robot-base { fill: #fff6d6; }
+:is(#plant, #trp2Svg) .robot-name { font: 700 11px "Segoe UI", sans-serif; fill: #1d2733; }
+:is(#plant, #trp2Svg) .glue { fill: #19c9c9; stroke: #0b7f80; }
+:is(#plant, #trp2Svg) .cam-body { fill: #2b333b; stroke: #11161b; }
+:is(#plant, #trp2Svg) .cam-lens { fill: #f28c1c; stroke: #11161b; }
+:is(#plant, #trp2Svg) .cone { fill: #ffd23f; opacity: 0; transition: opacity 0.2s; }
+:is(#plant, #trp2Svg) .cone.on { opacity: 0.35; }
+:is(#plant, #trp2Svg) .robot-model { font: 10px var(--mono); fill: #5c6773; }
+:is(#plant, #trp2Svg) .portal rect, #plant .portal line { fill: none; stroke: #c3cad2; stroke-width: 5; opacity: 0.5; }
+:is(#plant, #trp2Svg) .delta-upper { stroke: #2e353d; stroke-width: 9; stroke-linecap: round; }
+:is(#plant, #trp2Svg) .delta-rod { stroke: #2e353d; stroke-width: 2; }
+:is(#plant, #trp2Svg) .scara .robot-link { stroke: #e9ecef; }
+
+/* ---- Manuell körning, som HMI-sidan i cellen ---- */
+.manual { display: flex; flex-direction: column; border: 1px solid #555; border-radius: 4px; overflow: hidden; opacity: 0.55; }
+.manual.active { opacity: 1; }
+.mrow { display: grid; grid-template-columns: 34px 90px 1fr 90px 34px; align-items: center; gap: 6px; padding: 4px 6px; background: #fff; }
+.mrow:nth-child(even) { background: #c9cdd1; }
+.mname { text-align: center; font: 600 11px Arial, sans-serif; display: flex; flex-direction: column; }
+.mname small { color: var(--bad); font-weight: normal; min-height: 0; }
+.marrow { width: 30px; height: 30px; border: 0; background: #1f3fd8; color: #fff; font-size: 14px; cursor: pointer; touch-action: none; }
+.marrow.left { clip-path: polygon(100% 0, 100% 100%, 0 50%); }
+.marrow.right { clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.marrow.pressed { background: #ffd400; }
+.marrow.blocked { background: #9aa5b1; }
+.mbox { display: flex; flex-direction: column; gap: 2px; font: 10px Arial, sans-serif; text-align: center; }
+.mbox span { border: 1px solid #9aa5b1; background: #fff; padding: 1px 2px; }
+.mbox.active span:first-child { background: #ffd400; }
+.mbox.done span.mdone { background: #34d058; color: #fff; }
+
+/* ---- Musen över en variabel ---- */
+.tip {
+  position: fixed; z-index: 50; max-width: 420px; padding: 8px 10px; pointer-events: none;
+  background: #1d2733; color: #e9edf1; border-radius: 6px; box-shadow: 0 4px 14px #0004;
+  font: 12px/1.45 "Segoe UI", sans-serif;
+}
+.tip-head { margin-bottom: 3px; }
+.tip-head b { font-family: var(--mono); color: #fff; }
+.tip-head span { color: #9fb3c8; font-family: var(--mono); font-size: 11px; }
+.tip-val { font-family: var(--mono); color: #7ee2a0; margin-top: 2px; }
+
+:is(#plant, #trp2Svg) .glue-bead { fill: none; stroke: #19c9c9; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 1; }
+
+/* ---- Bågen med cellgivare vid Montering 1 ---- */
+:is(#plant, #trp2Svg) .arc-stand { fill: none; stroke: #9aa3ad; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+:is(#plant, #trp2Svg) .arc-head { fill: #f08a1c; stroke: #8a4a00; }
+:is(#plant, #trp2Svg) .arc-led { fill: #5a3a10; }
+:is(#plant, #trp2Svg) .arc-led.on { fill: #34d058; }
+:is(#plant, #trp2Svg) .cell-beam { stroke: #ff2a2a; stroke-width: 1; opacity: 0.7; }
+
+/* ---- HMI:n ovanför manöverpanelen, som pekskärmen i cellen ---- */
+.hmi-bezel { background: #2a2e33; border-radius: 14px; padding: 16px; box-shadow: inset 0 0 0 2px #3c4248, 0 2px 6px #0003; }
+.hmi-screen { background: #d4d8dc; border: 2px solid #111; font: 13px Arial, "Segoe UI", sans-serif; color: #1a1a1a; display: flex; flex-direction: column; }
+.hb {
+  font: 12px Arial, sans-serif; padding: 6px 10px; cursor: pointer; color: #1a1a1a;
+  background: linear-gradient(#f4f5f6, #c9ced3); border: 1px solid #7d858d; border-radius: 3px;
+}
+.hb:hover:not(:disabled) { background: linear-gradient(#ffffff, #d6dade); }
+.hb.active { background: #1f6fd0; border-color: #0e4c99; color: #fff; }
+.hb:disabled { color: #8d959c; cursor: not-allowed; background: #d9dcdf; }
+/* Låst för den inloggade (till exempel Process för Trainer1): syns, men går inte att ändra. */
+.hb.locked { cursor: not-allowed; opacity: .6; }
+.hb.big { font-size: 14px; font-weight: 700; padding: 12px 18px; min-width: 150px; }
+.hb.green { background: linear-gradient(#5fd06a, #2e9a3a); color: #fff; border-color: #1e6e28; }
+
+.hmi-head { position: relative; z-index: 10; display: flex; align-items: center; gap: 10px; min-height: 50px; padding: 5px 8px; background: #3b4148; color: #fff; }
+/* Logga in mitt i bildhuvudet, i samma höjd som förut (överst, med användaren under). */
+.hmi-head .hmi-login { position: absolute; left: 50%; top: 5px; transform: translateX(-50%); align-items: center; }
+.hmi-logo { height: 30px; width: auto; display: block; }
+/* Styrknappar: en lodrät list vid vänsterkanten, under larmraden, så att
+   larmtexten syns medan man trycker MASKIN TILL. Placeras mot bildhuvudet. */
+.hmi-popup.hmi-styrpop {
+  top: calc(100% + 40px); left: 6px; z-index: 20; width: 150px; padding: 6px; gap: 6px;
+  white-space: nowrap;
+}
+.hmi-styrpop .hb { font-size: 13px; font-weight: 700; padding: 12px 8px; }
+.hmi-styrpop #hmiPopClose { order: -1; align-self: flex-end; font-weight: 400; padding: 3px 8px; }
+.hmi-mode { margin-left: 12px; font-weight: 700; }
+.hmi-cell { margin-left: auto; font-weight: 700; }
+.hmi-time { font-family: var(--mono); font-size: 12px; color: #d8dde2; }
+.hmi-warn { font-size: 18px; color: #6c737a; }
+.hmi-warn.on { color: #ffcc00; }
+
+.hmi-alarm { display: flex; align-items: center; gap: 14px; padding: 4px 8px; min-height: 34px; background: #bfc4c9; cursor: pointer; }
+.hmi-alarm > span:first-child { flex: 1; font-weight: 700; }
+/* Larm: röd rad som i cellen, men med vit fet text och en svag skugga så
+   att texten går att läsa (vitt på #e2001a har kontrast 4,7:1). */
+.hmi-alarm.larm { background: #e2001a; color: #fff; font-weight: 700; text-shadow: 0 1px 1px #0007; }
+.hmi-alarm.larm span { color: #fff; }
+.hmi-alarm.varning { background: #f5c400; }
+.hmi-alarm.meddelande { background: #9ec5ee; }
+.hmi-count { font-size: 11px; background: #0004; padding: 0 5px; border-radius: 8px; }
+.hmi-count:empty { display: none; }
+
+.hmi-body { position: relative; background: #e9ebed; min-height: 520px; }
+.hv { padding: 8px 10px; }
+#hv-givare { padding: 0; }
+#plant.zoom { height: 680px; }
+.hv-title { font: 700 15px Arial, sans-serif; margin: 0 0 8px; }
+.hv-sub { font-weight: normal; font-size: 12px; color: #4a5560; margin-left: 10px; }
+.hv-note { font-size: 12px; color: #4a5560; margin: 8px 0 0; }
+.hv-bar { display: flex; align-items: center; gap: 14px; margin-top: 10px; }
+.hv-bar .hv-note { margin: 0; }
+.hmi-info { padding: 4px 8px; min-height: 26px; background: #f2f3f4; border-top: 1px solid #9aa1a8; font-size: 12px; }
+.hmi-foot { background: #3b4148; padding: 4px; display: flex; flex-direction: column; gap: 4px; }
+/* Extra rad på en bildknapp, t.ex. "Här kör vi linen". */
+.hb-sub { display: block; font-size: 11px; font-weight: 700; color: #1a7f2a; line-height: 1.1; }
+.hb.active .hb-sub { color: #d6ffd9; }
+.hmi-row { display: flex; gap: 4px; flex-wrap: wrap; }
+.hmi-row .hb { flex: 1 1 0; min-width: 110px; padding: 9px 6px; }
+
+.hmi-popup {
+  position: absolute; top: 10px; left: 10px; z-index: 5; width: 300px; padding: 12px;
+  background: #f2f3f4; border: 2px solid #3b4148; box-shadow: 0 4px 14px #0006;
+  display: flex; flex-direction: column; gap: 8px;
+}
+/* Logga in: en mindre ruta direkt under knappen. */
+.hmi-popup.hmi-userpop {
+  top: calc(100% + 4px); left: 50%; transform: translateX(-50%); z-index: 20;
+  width: 210px; padding: 8px; gap: 6px; color: #222;
+}
+.hmi-userpop .hv-title { font-size: 14px; margin: 0; }
+.hmi-userpop .hb { font-size: 12px; padding: 6px 8px; min-width: 0; }
+.hmi-clean {
+  position: absolute; inset: 0; z-index: 6; background: #111d; color: #fff; font: 700 18px Arial, sans-serif;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+}
+.hmi-clean b { font-size: 48px; }
+
+/* Översikt cell, som HMI-bilden */
+#hv-oversikt { background: #c9cccf; }
+.ov-top { display: flex; align-items: center; gap: 20px; }
+.ov-title { flex: 1; text-align: center; font-size: 26px; margin: 4px 0; padding-left: 360px; }
+.ov-flow { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border: 2px solid #6c737a; background: #d9dcdf; }
+.ov-flowname { font-size: 14px; }
+.ov-flowbox { padding: 8px 14px; min-width: 110px; text-align: center; border: 1px solid #7d858d; background: #f2f3f4; color: #333; }
+.ov-flowbox.on { background: #44e030; color: #0b2e10; font-weight: 700; }
+/* Pilarna är knappar. Grå = går inte att välja, blå = tryck för att köra åt det hållet. */
+.ov-arrow { width: 0; height: 0; padding: 0; background: none; border-top: 18px solid transparent; border-bottom: 18px solid transparent; opacity: 0.7; cursor: default; }
+.ov-arrow.left { border-right: 26px solid #f2f3f4; border-left: 0; }
+.ov-arrow.right { border-left: 26px solid #f2f3f4; border-right: 0; }
+.ov-arrow.blue { opacity: 1; cursor: pointer; }
+.ov-arrow.left.blue { border-right-color: #1e78e6; }
+.ov-arrow.right.blue { border-left-color: #1e78e6; }
+.ov-arrow.left.pressed { border-right-color: #0d4a99; }
+.ov-arrow.right.pressed { border-left-color: #0d4a99; }
+/* På Givarlayout Transportör 1 ligger valet i det tomma bandet mellan
+   rubriken och namnrutorna. Lägena är i procent, så att det följer med när
+   ritningen skalas. */
+#hv-givare { position: relative; container-type: inline-size; }
+.gv-flow { position: absolute; top: 1cqw; left: 55.2%; font-size: 0.8cqw; gap: 0.6em; padding: 0.3em 0.6em; }
+.gv-flow .ov-flowname { font-size: 1em; }
+/* Knappen Visa/Dölj namnrutor, under rubriken till vänster. */
+.gv-flow .ov-flowbox { font-size: 1em; padding: 0.4em 0.9em; min-width: 7em; }
+.gv-flow .ov-arrow { border-top-width: 1.1em; border-bottom-width: 1.1em; }
+.gv-flow .ov-arrow.left { border-right-width: 1.6em; }
+.gv-flow .ov-arrow.right { border-left-width: 1.6em; }
+.ov { display: grid; grid-template-columns: 170px 1fr; gap: 10px; align-items: start; }
+.ov-side { display: flex; flex-direction: column; gap: 12px; padding-top: 30px; }
+.ov-head { font-weight: 700; font-size: 15px; margin-bottom: 16px; }
+.ov-unit { display: grid; grid-template-columns: 90px 18px; justify-content: end; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; padding-right: 24px; }
+.ov-unit span:first-child { text-align: right; }
+.ov-led { width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 2px solid #6c737a; }
+.ov-led.on { background: #c9cccf; border: 3px solid #2ec42a; }
+.ov-svg { width: 100%; height: auto; display: block; }
+.ov-fence { stroke: #8a9096; stroke-width: 5; }
+.ov-gate { stroke-width: 12; stroke: #44e030; }
+.ov-gate.warn { stroke: #f5c400; }
+.ov-gate.bad { stroke: #e0202a; }
+.ov-mag { fill: #f2f3f4; stroke: #7d858d; stroke-width: 2; }
+.ov-mag.dark { fill: #3a3d42; }
+.ov-table { fill: #f2f3f4; stroke: #c9b26b; stroke-width: 3; }
+.ov-table-bar { stroke: #3a3d42; stroke-width: 6; }
+.ov-magname { font: 700 18px Arial, sans-serif; fill: #6c737a; pointer-events: none; }
+.ov-rack { stroke: #3a3d42; stroke-width: 3; }
+.ov-belt { fill: #7d84a8; stroke: #3a3f55; stroke-width: 2; }
+.ov-belt-seg { stroke: #3a3f55; stroke-width: 1.5; }
+.ov-belt2 { fill: none; stroke: #6c737a; stroke-width: 22; }
+.ov-belt2-mid { fill: none; stroke: #e6e8ea; stroke-width: 12; }
+.ov-pallet2 { fill: #c3c8cd; stroke: #6c737a; }
+.ov-trp3 { fill: #2a3d9a; stroke: #1a2560; }
+.ov-portal rect, .ov-portal line { fill: none; stroke: #f2f3f4; stroke-width: 14; opacity: 0.85; }
+.ov-portal rect { stroke: #f2f3f4; filter: drop-shadow(0 0 1px #555); }
+.ov-laser { fill: #e0202a; fill-opacity: 0.15; stroke: #e0202a; stroke-width: 2; stroke-dasharray: 6 4; }
+.ov-motor { fill: #c9b26b; stroke: #6b5a1e; stroke-width: 2; }
+.ov-motor.on { fill: #44e030; stroke: #1e7a2c; }
+.ov-m { font: 700 14px Arial, sans-serif; pointer-events: none; }
+.ov-robot { fill: #f7f8f9; stroke: #3a3d42; stroke-width: 2; }
+.ov-robot-j { fill: #e2e5e8; stroke: #3a3d42; stroke-width: 2; }
+.ov-arm { stroke: #3a3d42; stroke-width: 16; stroke-linecap: round; fill: none; }
+.ov-arm.thin { stroke-width: 9; }
+.ov-tool { fill: #e07b00; stroke: #7a4300; }
+.ov-robot-g.busy .ov-robot { fill: #ffe066; }
+.ov-name { font: 700 20px Arial, sans-serif; fill: #2a2ad0; }
+.ov-pointer { stroke: #2a2ad0; stroke-width: 2.5; }
+.ov-pallet rect { fill: #9ea4c4; stroke: #3a3f55; stroke-width: 2; }
+.ov-pallet.box rect { fill: #1b1d21; }
+.ov-pallet.ok rect { fill: #22a447; }
+.ov-pallet.fel rect { fill: #d23b3b; }
+.ov-pallet.lifted rect { stroke: #1f6fd0; stroke-width: 4; }
+.ov-pallet text { font: 700 18px Arial, sans-serif; fill: #fff; }
+.ov-pallet.empty text { fill: #1a1a1a; }
+
+/* Startvillkor */
+.sv-list { display: flex; flex-direction: column; gap: 3px; max-width: 900px; }
+.sv-row { min-height: 26px; display: grid; grid-template-columns: 34px 260px 1fr; align-items: center; gap: 10px; padding: 4px 8px; background: #ffd400; border: 1px solid #a68a00; }
+.sv-row.ok { background: #3ad04f; border-color: #1e7a2c; }
+.sv-n { font-weight: 700; text-align: right; }
+.sv-text { font-weight: 700; }
+.sv-hint { font-size: 12px; color: #333; }
+
+/* Diagnostik och process */
+.al-wrap { max-height: 440px; overflow: auto; background: #fff; border: 1px solid #9aa1a8; }
+.al, .pr { width: 100%; border-collapse: collapse; font-size: 12px; }
+.al th, .pr th { position: sticky; top: 0; background: #3b4148; color: #fff; text-align: left; padding: 5px 8px; font-weight: 700; }
+.al td, .pr td { padding: 4px 8px; border-top: 1px solid #dde1e4; }
+.al tr.al-larm td { background: #ffd9dd; }
+.al tr.al-larm.acked td { background: #fff0f1; }
+.al tr.al-larm.gone td { color: #6c737a; }
+.al tr.al-varning td { background: #fff4c2; }
+.al td.al-none { color: #6c737a; text-align: center; padding: 18px; }
+.pr th { text-align: center; }
+.pr td { text-align: center; }
+.pr td.pr-name { text-align: left; font-weight: 700; }
+.pr td.pr-id { font-weight: 700; }
+.pr td.pr-dot::before { content: ""; display: inline-block; width: 14px; height: 14px; border-radius: 50%; background: #c3c8cd; border: 1px solid #6c737a; vertical-align: middle; }
+.pr td.pr-dot.on::before { background: #3ad04f; border-color: #1e7a2c; }
+.pr td.pr-check.ok { color: #138a3a; font-weight: 700; }
+.pr td.pr-check.fel { color: #d0021b; font-weight: 700; }
+
+/* Underhåll */
+.uh { display: flex; gap: 10px; flex-wrap: wrap; }
+.uh .hb.active { background: #ffd400; color: #1a1a1a; }
+
+/* Manuellsidan i HMI:n */
+.manual-plant { margin: 0 -10px 8px; border-bottom: 1px solid #9aa1a8; }
+/* Transportören överst, sedan ett kort per station i stationens färg (--c) */
+/* Korten ligger i en rad (kolumnerna sätts i app.js) och krymper med bilden. */
+#hv-manuell .manual { border: 0; overflow: visible; gap: 6px; }
+.mgrid { display: grid; gap: 4px; align-items: start; }
+.mcard { --c: #3b4148; border: 2px solid var(--c); border-radius: 5px; overflow: hidden; background: #fff; min-width: 0; }
+.mcard-head { padding: 1px 6px; font: 700 11px Arial, sans-serif; color: #fff; background: var(--c); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mbelt { max-width: 320px; }
+.mcard .mrow { grid-template-columns: 16px minmax(0, 40px) minmax(0, 1fr) minmax(0, 40px) 16px; gap: 2px; padding: 1px 2px; }
+.mcard .mrow:nth-child(odd) { background: #eceef0; }
+.mcard .mrow:nth-child(even) { background: #fff; }
+.mcard .marrow { width: 16px; height: 18px; padding: 0; font-size: 8px; }
+.mcard .mname { font-size: 9px; line-height: 1.1; min-width: 0; }
+.mcard .mbox { font-size: 9px; gap: 1px; }
+.mcard .mbox span { padding: 0 1px; white-space: nowrap; overflow: hidden; }
+.pr-mode { margin: 0 0 8px; flex-wrap: wrap; }
+.pr-mode-name { font-weight: 700; }
+
+/* Givarlayout för magasinen */
+.mag-svg { width: 100%; max-height: 560px; display: block; }
+.mag-label { font: 18px Arial, sans-serif; fill: #1a1a1a; }
+.mag-plats { font: 16px Arial, sans-serif; fill: #1a1a1a; }
+.mag-led { fill: #c3c8cd; stroke: #6c737a; }
+.mag-led.on { fill: #22d43a; stroke: #138a3a; }
+.mag-arrow { stroke: #1f1fd8; stroke-width: 2; }
+.mag-post { fill: #c9ced3; stroke: #6c737a; }
+.mag-shelf { fill: #e9ecef; stroke: #6c737a; }
+.mag-box { fill: #1b1d21; stroke: #4a4f57; }
+.mag-sensor { fill: #f08a1c; stroke: #8a4a00; }
+.mag-table { fill: #e9ecef; stroke: #4a4fa0; stroke-width: 2; }
+.mag-robot { fill: #f7f8f9; stroke: #3a3d42; stroke-width: 2; }
+.mag-rname { font: 700 16px Arial, sans-serif; }
+.mag-robot-plate { fill: #b9c0c7; stroke: #7a8693; }
+.mag-arm { stroke: #f2f3f4; stroke-width: 20; stroke-linecap: round; filter: drop-shadow(0 0 1.5px #2e353d); }
+.mag-joint { fill: #d5dade; stroke: #2e353d; stroke-width: 1.5; }
+.mag-strip { fill: #9aa1a8; stroke: #4a5160; }
+.mag-hole { fill: #2a2d33; }
+.mag-cell { fill: #2f6fd0; stroke: #1c4a91; }
+:is(#plant, #trp2Svg) .laser-glass { fill: #1d2025; fill-opacity: 0.22; stroke: #111; stroke-width: 2; pointer-events: none; }
+
+/* Givarlayout Montering 1: bågen med cellgivare */
+.mnt-leg { fill: #8d939a; stroke: #4a5058; stroke-width: 2; }
+.mnt-beam { fill: none; stroke: #6c737a; stroke-width: 22; stroke-linecap: round; }
+.mnt-beam-top { fill: none; stroke: #b9bec3; stroke-width: 10; stroke-linecap: round; }
+.mnt-sensor { fill: #f0a020; stroke: #7a4a00; stroke-width: 1.5; }
+.mnt-cable { stroke: #1a1a1a; stroke-width: 4; stroke-linecap: round; }
+.mnt-beam-laser { stroke: #ff2a2a; stroke-width: 2; }
+:is(#plant, #trp2Svg) .trp2-belt { fill: #8a929a; stroke: #4a5058; }
+
+/* Bilden när musen är över Ladda ner till PLC */
+.dl-tip {
+  position: fixed; z-index: 50; width: 440px; padding: 10px 12px; pointer-events: none;
+  background: #fff; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 20px #0003;
+}
+.dl-tip svg { width: 100%; height: auto; display: block; }
+.dl-tip p { margin: 6px 0 0; font-size: 13px; }
+.dl-tip .dl-tia { color: var(--muted); font-size: 12px; }
+.dl-screen-frame { fill: #2b333b; }
+.dl-screen { fill: #f4f7fa; }
+.dl-screen-bar { fill: #0b6bcb; }
+.dl-stand { fill: #8a949e; }
+.dl-code { font: 7px var(--mono); fill: #1d2733; }
+.dl-tiny { font: 6.5px Arial, sans-serif; fill: #1d2733; }
+.dl-white { fill: #fff; }
+.dl-green { fill: #3ad04f; font-weight: 700; }
+.dl-label { font: 700 11px "Segoe UI", sans-serif; fill: #1d2733; }
+.dl-small { font: 9px var(--mono); fill: #5c6773; }
+.dl-progress { fill: #dfe6ee; }
+.dl-progress-bar { fill: #22a447; transform-box: fill-box; transform-origin: left; animation: dl-fill 1.6s linear infinite; }
+@keyframes dl-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.dl-cable { fill: none; stroke: #2a8a3a; stroke-width: 5; stroke-linecap: round; }
+.dl-rj45 { fill: #c9ced3; stroke: #5c6773; }
+.dl-packet { fill: #ffd400; stroke: #8a6f00; }
+.dl-rail { fill: #b9bec3; }
+.dl-plc { fill: #3a4048; stroke: #1d2228; }
+.dl-plc-top { fill: #0e8f8f; }
+.dl-display { fill: #1d2228; stroke: #5c6773; }
+.dl-led { stroke: #1d2228; }
+.dl-led.run { fill: #3ad04f; }
+.dl-led.err { fill: #5a1a1a; }
+.dl-led.mnt { fill: #5a4a10; }
+.dl-port { fill: #c9ced3; stroke: #1d2228; }
+:is(#plant, #trp2Svg) .cognex-body { fill: #ffd400; stroke: #7a6400; }
+:is(#plant, #trp2Svg) .cognex-lens { fill: #1d2733; }
+:is(#plant, #trp2Svg) .cognex-fov { fill: #ffd400; opacity: 0.15; }
+:is(#plant, #trp2Svg) .cognex-fov.on { fill: #3ad04f; opacity: 0.35; }
+#hmiStyr.off { background: linear-gradient(#ff6a6a, #c41e1e); color: #fff; border-color: #8a1010; }
+#hmiStyr.on { background: linear-gradient(#5fd06a, #2e9a3a); color: #fff; border-color: #1e6e28; }
+.pr.editable td:not(.pr-name):not(:nth-child(2)):not(:nth-child(3)) { cursor: pointer; }
+.pr.editable td:not(.pr-name):not(:nth-child(2)):not(:nth-child(3)):hover { outline: 2px solid #1f6fd0; outline-offset: -2px; }
+.pr-edit { color: #1f6fd0; min-height: 1em; }
+.hmi-msg { left: 50%; top: 40px; width: 380px; margin-left: -190px; border-color: #c41e1e; }
+.hmi-msg .hv-title { color: #c41e1e; }
+.hmi-msg-text { margin: 0; font-size: 14px; }
+
+/* Givarlayout Transportör 2 */
+#hv-trp2 { padding: 0; position: relative; container-type: inline-size; }
+#trp2Svg { display: block; width: 100%; height: auto; background: #fbfcfd; }
+#trp2Svg .t2-frame { fill: none; stroke: #1c2a6b; stroke-width: 34; stroke-linejoin: round; }
+#trp2Svg .t2-belt { fill: none; stroke: #4a5563; stroke-width: 30; stroke-linejoin: round; }
+#trp2Svg .t2-marks { fill: none; stroke: #c9d1d9; stroke-width: 3; stroke-dasharray: 10 8; }
+#trp2Svg .t2-end { stroke: #1c2a6b; stroke-width: 6; }
+#trp2Svg .t2-cyl rect, #trp2Svg .t2-cyl circle { fill: #9aa1a8; stroke: #5c6773; }
+#trp2Svg .t2-cyl.till rect, #trp2Svg .t2-cyl.till circle { fill: #1a1a1a; stroke: #000; }
+#trp2Svg .t2-cyl .pin-dot { fill: #f2f3f4; stroke: none; }
+#trp2Svg .t2-plasma { stroke: #6a2b8a; stroke-width: 5; stroke-linecap: round; opacity: 0.35; }
+#trp2Svg .t2-plasma.on { stroke: #c46bff; opacity: 1; filter: drop-shadow(0 0 4px #c46bff); }
+#trp2Svg .t2-plasma-mark { fill: #a64bd6; }
+#trp2Svg .t2-test { fill: #34d058; stroke: #1e8a3a; }
+#trp2Svg .t2-tower { fill: #3b4148; }
+#trp2Svg .t2-lamp { fill: #5c6773; }
+#trp2Svg .t2-lamp.ok.on { fill: #34d058; }
+#trp2Svg .t2-lamp.fel.on { fill: #e2001a; }
+#trp2Svg .t2-robot.busy .robot-base { fill: #fff6d6; }
+#trp2Svg .t2-leader { stroke: #1010e0; stroke-width: 2.2; }
+#trp2Svg .t2-arrow-head { fill: #1010e0; }
+#trp2Svg .t2-name { font: 600 14px "Segoe UI", Arial, sans-serif; fill: #1d2733; cursor: help; }
+#trp2Svg .t2-dot { fill: #fff; stroke: #4a5563; stroke-width: 1.2; }
+#trp2Svg .t2-dot.on { fill: #22e022; stroke: #1e8a3a; }
+#trp2Svg .t2-callout rect { fill: #fff8c4; stroke: #5c6773; stroke-width: 1.5; }
+#trp2Svg .t2-callout text { font: 700 17px "Segoe UI", Arial, sans-serif; fill: #1d2733; }
+#trp2Svg .t2-callout-line { stroke: #3a8a1a; stroke-width: 2.5; }
+#trp2Svg .t2-callout-head { fill: #3a8a1a; }
+
+/* ---- Korsreferens: högerklick på en tagg ---- */
+.xref {
+  position: fixed; z-index: 60; width: min(620px, calc(100vw - 16px)); max-height: min(460px, calc(100vh - 16px));
+  display: flex; flex-direction: column; background: #fff; color: var(--ink);
+  border: 1px solid #9aa5b1; border-radius: 8px; box-shadow: 0 8px 28px #0005; font: 13px/1.4 "Segoe UI", sans-serif;
+}
+.xref[hidden] { display: none; }
+.xref-head { position: relative; padding: 9px 40px 8px 12px; background: #1d2733; color: #e9edf1; border-radius: 7px 7px 0 0; }
+.xref-title b { font-family: var(--mono); color: #fff; }
+.xref-title span { font-family: var(--mono); font-size: 12px; color: #9fb3c8; }
+.xref-comment { font-size: 12px; color: #c9d4df; margin-top: 2px; }
+.xref-close { position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; border: 0; border-radius: 5px; background: transparent; color: #e9edf1; font-size: 14px; cursor: pointer; }
+.xref-close:hover, .xref-close:focus-visible { background: #ffffff26; }
+.xref-sub { padding: 7px 12px 5px; font-size: 12px; color: var(--muted); }
+.xref-list { overflow: auto; padding: 0 6px 6px; }
+.xref-row {
+  display: grid; grid-template-columns: 58px 92px 1fr; gap: 8px; align-items: baseline; width: 100%;
+  padding: 4px 6px; border: 0; border-radius: 4px; background: transparent; text-align: left; font: inherit; color: inherit; cursor: pointer;
+}
+.xref-row:hover, .xref-row:focus-visible { background: #e8f1fb; }
+.xref-row.active { background: #d5e6f8; }
+.xref-line { font-weight: 600; color: var(--accent); white-space: nowrap; }
+.xref-kind { font-size: 12px; color: var(--muted); }
+.xref-kind.w { color: #b45309; font-weight: 600; }
+.xref-row code { font: 12px var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.xref-note { margin: 0 12px 8px; padding: 6px 8px; border-radius: 5px; background: #fff6dd; color: #6b4a00; font-size: 12px; }
+
+/* ---- Zoom i ritningen ---- */
+.zoom-host { position: relative; }
+.zoom-bar {
+  position: absolute; z-index: 3; bottom: 8px; right: 8px; display: flex; align-items: center; gap: 2px;
+  padding: 3px; background: #ffffffe6; border: 1px solid #9aa5b1; border-radius: 6px; font: 12px "Segoe UI", sans-serif;
+}
+.zoom-bar button { min-width: 28px; height: 26px; padding: 0 7px; border: 1px solid #c5ccd4; border-radius: 4px; background: #f7f9fa; color: var(--ink); font: inherit; cursor: pointer; }
+.zoom-bar button:first-child, .zoom-bar button:nth-of-type(2) { font-size: 16px; font-weight: 600; line-height: 1; }
+.zoom-bar button:hover:not(:disabled) { background: #e8f1fb; }
+.zoom-bar button:disabled { opacity: 0.45; cursor: default; }
+.zoom-bar span { min-width: 46px; text-align: center; color: var(--ink); cursor: help; }
+:is(#plant, #trp2Svg).zoomed { cursor: grab; }
+:is(#plant, #trp2Svg).dragging { cursor: grabbing; user-select: none; }
+:is(#plant, #trp2Svg) .block-head { cursor: zoom-in; }
+:is(#plant, #trp2Svg) .block-head:hover path { filter: brightness(1.2); }
+/* Namnen vid givare och stopp syns bara när man har zoomat in. */
+:is(#plant, #trp2Svg) .zoom-only { display: none; }
+:is(#plant, #trp2Svg).zoomed-detail .zoom-only { display: inline; }
+:is(#plant, #trp2Svg) .zn-name { font: 600 4.2px var(--mono); fill: #1d2733; paint-order: stroke; stroke: #fff; stroke-width: 1.2px; cursor: help; }
+:is(#plant, #trp2Svg) .zn-state { font: 600 3.8px "Segoe UI", sans-serif; fill: #66727f; paint-order: stroke; stroke: #fff; stroke-width: 1.2px; }
+:is(#plant, #trp2Svg) .zn-state.up { fill: #000; }
+
+/* ---- Detaljbild av ett stopp, från CAD-modellen ---- */
+:is(#plant, #trp2Svg) [data-detail] { cursor: pointer; }
+:is(#plant, #trp2Svg) .block-detail text { font: 600 9px "Segoe UI", sans-serif; fill: #fff; }
+:is(#plant, #trp2Svg) .block-detail:hover rect { filter: brightness(1.25); }
+.stop-detail {
+  position: absolute; z-index: 4; left: 8px; bottom: 8px; width: min(600px, calc(50% - 16px));
+  background: #fff; border: 1px solid #7b8794; border-radius: 8px; box-shadow: 0 8px 28px #0005; font: 12px/1.4 "Segoe UI", sans-serif; color: var(--ink);
+}
+.stop-detail[hidden] { display: none; }
+.sd-head { position: relative; padding: 7px 40px 6px 12px; background: #1d2733; color: #c9d4df; border-radius: 7px 7px 0 0; }
+.sd-head b { color: #fff; font-size: 13px; }
+.sd-close { position: absolute; top: 3px; right: 5px; width: 28px; height: 26px; border: 0; border-radius: 5px; background: transparent; color: #e9edf1; font-size: 14px; cursor: pointer; }
+.sd-close:hover, .sd-close:focus-visible { background: #ffffff26; }
+.sd-svg { display: block; width: 100%; height: auto; background: #fbfcfd; }
+.sd-line { fill: none; stroke: #1d2733; stroke-width: 0.55; stroke-linecap: round; stroke-linejoin: round; }
+.sd-fill { fill: #dfe4ea; }
+.sd-fill.sensor { fill: #f3e3c4; }
+.sd-latch-fill { fill: #2b3440; }
+.sd-latch .sd-line { stroke: #000; }
+.sd-latch { transition: transform 0.05s linear; }
+.sd-belt { stroke: #2b6cb0; stroke-width: 1.2; stroke-dasharray: 7 4; }
+.sd-pallet-fill { fill: #a7aebb; fill-opacity: 0.85; }
+.sd-led { fill: #f08a1c; stroke: #8a4a00; stroke-width: 0.8; }
+.sd-led.on { fill: #34d058; stroke: #1e8a3a; }
+.sd-text { font: 600 9px var(--mono); fill: var(--ink); cursor: help; }
+.sd-small { font: 7.5px "Segoe UI", sans-serif; fill: #4a5560; }
+.sd-state { font: 600 9px "Segoe UI", sans-serif; fill: #000; }
+.sd-state.down { fill: #1e7a3c; }
+.sd-arrow { fill: none; stroke: #4a5560; stroke-width: 1.6; }
+.sd-id-ring { fill: #fff; stroke: #3a4250; stroke-width: 1.2; }
+.sd-id { font: 700 12px Arial, sans-serif; fill: #1d2733; }
+.sd-rows { padding: 6px 12px 2px; }
+.sd-row { display: flex; align-items: center; gap: 7px; padding: 1px 0; cursor: help; }
+.sd-row code { font: 12px var(--mono); }
+.sd-dot { width: 11px; height: 11px; border-radius: 50%; background: #e3e7eb; border: 1px solid #9aa5b1; flex: none; }
+.sd-dot.on { background: #34d058; border-color: #1e8a3a; }
+.sd-note { padding: 4px 12px 9px; color: var(--muted); font-size: 11.5px; }
+.stop-detail.right { left: auto; right: 8px; bottom: 50px; }

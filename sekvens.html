@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sekvens (GRAPH)</title>
+  <link rel="stylesheet" href="css/grunder.css">
+  <link rel="stylesheet" href="css/larsidor.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <strong>Sekvens (GRAPH)</strong>
+      <span>Steg och övergångsvillkor: maskinen gör en sak i taget</span>
+    </div>
+    <div class="ctrl">
+      <button class="btn" id="btnAdr" type="button" aria-pressed="false" title="Visa PLC-adresserna (%I, %Q, %M) vid givarna, motorn och lampan, i sekvensschemat och i en tagglista vid ST">Visa adresser</button>
+      <a class="btn" href="start.html" title="Startsidan med alla sidor">⌂ Start</a>
+    </div>
+  </header>
+
+  <main class="page">
+    <section class="card">
+      <h2>En sekvens är ett recept</h2>
+      <p class="lead">Maskinen gör en sak i taget, i en bestämd ordning. Varje sak är ett <b>steg</b>. Mellan stegen finns ett <b>övergångsvillkor</b>: det som måste vara uppfyllt innan nästa steg får ta över. I TIA Portal heter programspråket för det här GRAPH.</p>
+      <p class="muted">Banan nedanför flyttar en låda från startgivaren till stoppgivaren. Lägg på en låda och tryck START, eller tryck på Visa hela förloppet.</p>
+    </section>
+
+    <div class="seq">
+      <div class="stack">
+        <section class="card scene-card">
+          <svg id="bana" viewBox="0 0 900 300" role="img" aria-label="Transportbana med motor, startgivare B1, stoppgivare B2 och en lampa"></svg>
+          <div class="sig">Ingångar <span class="chip" id="cStart">Start</span><span class="chip" id="cB1">B1</span><span class="chip" id="cB2">B2</span>
+            &nbsp;Utgångar <span class="chip" id="cMotor">Motor</span><span class="chip" id="cKlar">Klar</span></div>
+          <div class="knappar">
+            <button class="startbtn" id="btnStart" type="button" title="Startknappen. Håll in den">START</button>
+            <button class="btn" id="btnLada" type="button">📦 Lägg på en låda</button>
+            <button class="btn" id="btnBort" type="button">Ta bort lådan</button>
+            <button class="btn" id="btnDemo" type="button" aria-pressed="false">▶ Visa hela förloppet</button>
+            <button class="btn" id="btnNoll" type="button">Återställ</button>
+            <label class="chk" title="Kör banan långsammare, så att du hinner förklara vad som händer">Hastighet
+              <select id="selFart" autocomplete="off">
+                <option value="1">100 %</option>
+                <option value="0.5">50 %</option>
+                <option value="0.25">25 %</option>
+                <option value="0.1">10 %</option>
+              </select>
+            </label>
+            <button class="btn" id="btnPaus" type="button" aria-pressed="false" title="Frys banan mitt i ett steg">⏸ Paus</button>
+            <label class="chk" title="Prova hur en sekvens fastnar när en givare inte fungerar"><input type="checkbox" id="chkFel"> Stoppgivaren B2 är trasig</label>
+          </div>
+        </section>
+
+        <section class="card nu" id="nu" aria-live="polite"></section>
+
+        <section class="card">
+          <h2>Samma sekvens i ST</h2>
+          <p>Variabeln <code>steg</code> är ett tal som säger vilket steg som är aktivt. <code>CASE</code> väljer raden med det talet. Raden kollar sitt övergångsvillkor och byter till nästa steg när det är uppfyllt.</p>
+          <pre class="stl" id="stkod"></pre>
+          <table class="ord adrtab">
+            <tr><th>Namn</th><th>Adress</th><th>Typ</th><th>Vad det är</th></tr>
+            <tr><td>Start</td><td>%I0.3</td><td>BOOL</td><td>Startknappen</td></tr>
+            <tr><td>B1</td><td>%I1.0</td><td>BOOL</td><td>Startgivaren</td></tr>
+            <tr><td>B2</td><td>%I1.1</td><td>BOOL</td><td>Stoppgivaren</td></tr>
+            <tr><td>Motor</td><td>%Q0.1</td><td>BOOL</td><td>Bandmotorn</td></tr>
+            <tr><td>Klar</td><td>%Q0.3</td><td>BOOL</td><td>Lampan Klar</td></tr>
+            <tr><td>steg</td><td>%MW10</td><td>INT</td><td>Vilket steg som är aktivt</td></tr>
+          </table>
+          <p class="muted">Stegen numreras 0, 10, 20 i stället för 1, 2, 3. Då finns det plats att lägga in ett steg emellan senare.</p>
+        </section>
+      </div>
+
+      <div class="stack">
+        <section class="card">
+          <h2>Sekvensen som GRAPH</h2>
+          <svg id="graph" viewBox="0 0 440 560" role="img" aria-label="Sekvensschema med tre steg och tre övergångsvillkor"></svg>
+          <p class="muted"><b>Grön ruta</b> = aktivt steg. <b>Orange streck som blinkar</b> = övergångsvillkoret som sekvensen väntar på just nu. De andra villkoren lyssnar den inte på.</p>
+        </section>
+      </div>
+    </div>
+
+    <section class="card">
+      <h2>Fyra regler</h2>
+      <div class="regler">
+        <div class="regel"><b class="n">1</b><b>Ett steg i taget.</b> Bara ett steg är aktivt. Sekvensen börjar i startsteget, rutan med dubbel ram.</div>
+        <div class="regel"><b class="n">2</b><b>Steget bestämmer utgångarna.</b> Motorn går bara i steg 10. När steget lämnas stannar den.</div>
+        <div class="regel"><b class="n">3</b><b>Villkoret bestämmer när.</b> Sekvensen går vidare först när övergångsvillkoret efter det aktiva steget är uppfyllt.</div>
+        <div class="regel"><b class="n">4</b><b>Bara nästa villkor räknas.</b> Tryck START mitt i steg 10: ingenting händer, för Start hör till ett annat steg.</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Så felsöker du en sekvens</h2>
+      <p class="lead">När en maskin står still utan larm har sekvensen ofta fastnat i ett steg. Ställ två frågor:</p>
+      <ol>
+        <li><b>Vilket steg är aktivt?</b> I simulatorn står stegets tal i bevakningstabellen.</li>
+        <li><b>Vilket övergångsvillkor väntar steget på, och vilken del av det saknas?</b> Följ den signalen ut till givaren.</li>
+      </ol>
+      <p>Prova här: kryssa i <b>Stoppgivaren B2 är trasig</b> och kör en låda. Den kommer fram, men sekvensen står kvar i steg 10 och motorn fortsätter gå.</p>
+      <p>Program 4 i simulatorn är byggt på samma sätt, med en sekvens för varje station: <code>sInm</code> för inmatningen, <code>sLim</code> för limningen, <code>sMon1</code> och <code>sMon2</code> för monteringarna och <code>sKtrl</code> för kontrollen. Har du inte läst ST förut, börja med ST-grunder.</p>
+    </section>
+  </main>
+
+  <script src="js/larkod.js"></script>
+  <script src="js/sekvens.js"></script>
+</body>
+</html>

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ST-grunder</title>
+  <link rel="stylesheet" href="css/grunder.css">
+  <link rel="stylesheet" href="css/larsidor.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <strong>ST-grunder</strong>
+      <span>Structured Text jämfört med ladder (LAD) och funktionsblock (FBD)</span>
+    </div>
+    <div class="ctrl">
+      <button class="btn" id="btnAdr" type="button" aria-pressed="false" title="Visa PLC-adresserna (%I, %Q, %M) vid namnen i LAD och FBD, på knapparna och i en tagglista vid ST">Visa adresser</button>
+      <a class="btn" href="start.html" title="Startsidan med alla sidor">⌂ Start</a>
+    </div>
+  </header>
+
+  <main class="page">
+    <section class="card">
+      <h2>Du kan redan det här</h2>
+      <p class="lead">Structured Text (ST) är samma styrlogik som i ladder, skriven som text. En kontakt blir ett namn, en seriekoppling blir <code>AND</code>, en parallellkoppling blir <code>OR</code> och spolen hamnar längst till vänster.</p>
+      <div class="anatomy">
+        <div class="part a1">Motor</div><div class="part a2">:=</div><div class="part a3">Start AND NOT Stopp</div><div class="part a4">;</div>
+        <div class="what a1"><b>Det som styrs.</b> I ladder är det spolen längst till höger.</div>
+        <div class="what a2"><b>"blir".</b> Värdet till höger läggs i variabeln till vänster.</div>
+        <div class="what a3"><b>Villkoret.</b> I ladder är det kontakterna.</div>
+        <div class="what a4"><b>Slut på raden.</b> Varje rad avslutas med semikolon.</div>
+      </div>
+      <p>PLC:n läser raderna uppifrån och ned, om och om igen, många gånger per sekund. Det är samma sak som nätverken i ladder.</p>
+      <p class="muted">I exemplen nedanför ser du samma logik på tre sätt. Tryck på knapparna: grönt betyder att signalen är 1. Knappen <b>Visa adresser</b> uppe till höger visar också adressen i PLC:n för varje namn: <code>%I</code> är en ingång, <code>%Q</code> en utgång och <code>%M</code> ett minne.</p>
+    </section>
+
+    <div id="exempel" class="stack"></div>
+
+    <section class="card">
+      <h2>Ordlista</h2>
+      <div class="cols">
+        <table class="ord">
+          <tr><th>I ST</th><th>Betyder</th></tr>
+          <tr><td><code>:=</code></td><td>Blir. Lägger ett värde i en variabel</td></tr>
+          <tr><td><code>=</code></td><td>Är lika med. Jämför två värden</td></tr>
+          <tr><td><code>AND</code></td><td>Och. Kontakter i serie</td></tr>
+          <tr><td><code>OR</code></td><td>Eller. Kontakter parallellt</td></tr>
+          <tr><td><code>NOT</code></td><td>Inte. Brytande kontakt</td></tr>
+          <tr><td><code>TRUE</code>, <code>FALSE</code></td><td>1 och 0</td></tr>
+          <tr><td><code>;</code></td><td>Slut på raden</td></tr>
+        </table>
+        <table class="ord">
+          <tr><th>I ST</th><th>Betyder</th></tr>
+          <tr><td><code>IF … THEN … END_IF;</code></td><td>Gör det som står emellan, men bara när villkoret är 1</td></tr>
+          <tr><td><code>CASE steg OF … END_CASE;</code></td><td>Välj rad efter vilket tal <code>steg</code> har. Används till sekvenser</td></tr>
+          <tr><td><code>// text</code></td><td>Kommentar. PLC:n hoppar över den</td></tr>
+          <tr><td><code>"+TRP1-BG10321"</code></td><td>Ett namn från schemat. Citattecken behövs när namnet har plus, minus eller mellanslag</td></tr>
+          <tr><td><code>T#2s</code>, <code>T#500ms</code></td><td>En tid: 2 sekunder, 500 millisekunder</td></tr>
+          <tr><td><code>TON</code>, <code>TOF</code>, <code>CTUD</code></td><td>Timer med till- eller frånslagsfördröjning, och räknare upp och ner. Anropas på en egen rad. Utgångarna läses med punkt: <code>tVanta.Q</code>, <code>cPal.CV</code></td></tr>
+          <tr><td><code>VAR … END_VAR</code></td><td>Listan över programmets egna variabler, överst i programmet</td></tr>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Vanliga fel när man skriver ST</h2>
+      <div class="cols">
+        <ul>
+          <li><b>Semikolon saknas</b> i slutet av raden.</li>
+          <li><b><code>=</code> i stället för <code>:=</code>.</b> Det ena jämför, det andra tilldelar.</li>
+          <li><b><code>END_IF;</code> saknas.</b> Varje IF måste avslutas.</li>
+        </ul>
+        <ul>
+          <li><b>Citattecken saknas</b> runt ett namn från schemat.</li>
+          <li><b>Parentes saknas.</b> <code>AND</code> räknas före <code>OR</code>, som gånger före plus.</li>
+          <li><b>Samma utgång tilldelas på två rader.</b> Då vinner den sista raden.</li>
+        </ul>
+      </div>
+      <p>I simulatorn kan du växla mellan <b>ST</b>, <b>FBD</b> och <b>LAD</b> med knapparna ovanför editorn och se samma program på alla tre sätten. Nästa steg är Sekvens, där du ser hur <code>CASE</code> används.</p>
+    </section>
+  </main>
+
+  <script src="js/larkod.js"></script>
+  <script src="js/stgrunder.js"></script>
+</body>
+</html>

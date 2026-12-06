@@ -1,0 +1,56 @@
+/* Profinet-demo: bygger på grunder.css. */
+.side-card h3 { margin: 10px 0 6px; }
+.side-card h3:first-child { margin-top: 0; }
+.side-card .muted { color: var(--muted); font-weight: normal; font-size: 12px; }
+.tele { font: 13px/1.5 var(--mono); }
+.tele div { padding: 3px 6px; border-left: 4px solid #2f9bff; background: #eef5fd; margin-bottom: 4px; border-radius: 3px; }
+.tele div.in { border-color: #22a447; background: #eef8f1; }
+.tele div.lost { border-color: #d23b3b; background: #fdeeee; color: #a01c1c; }
+.tele b { font-weight: 700; }
+.pst { font-size: 13px; line-height: 1.6; background: #fff; border: 1px solid var(--line); padding: 8px; overflow-x: auto; }
+.tags td:nth-child(4) { font-family: var(--mono); }
+.prog-h { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.dl { font: inherit; font-size: 13px; padding: 3px 10px; border-radius: 5px; border: 1px solid #9aa8b6; background: #e3e8ed; cursor: pointer; }
+.dl:hover { background: #d5dce3; }
+.dl.pending { background: #ffd23f; border-color: #b8860b; font-weight: 700; }
+.dlnote { font-size: 12px; font-weight: normal; color: #5d6a78; }
+.tin { font: 700 13px var(--mono); width: 4.2em; padding: 0 3px; border: 2px solid #1f6fd0; border-radius: 4px; background: #fffbe6; }
+
+/* Scenen */
+.box { fill: #3b4a5a; stroke: #1b2632; stroke-width: 3; }
+.boxface { fill: #2e3b48; }
+.ttl { font: 700 15px "Segoe UI", sans-serif; fill: #fff; }
+.sub { font: 12px "Segoe UI", sans-serif; fill: #a9b8c7; }
+.mono { font: 12px var(--mono); fill: #c9d4de; }
+.pn { fill: none; stroke: #22a447; stroke-width: 7; stroke-linecap: round; }
+.pn.lost { stroke: #6b7b6f; stroke-dasharray: 2 10; }
+.pnhit { fill: none; stroke: transparent; stroke-width: 26; cursor: pointer; }
+.pnhit:hover + .pn, .pnhit:focus-visible + .pn { stroke: #4fd27a; }
+.port { fill: #1b2632; stroke: #22a447; stroke-width: 2; }
+.m12 { fill: #1b2632; stroke: #9aa3ab; stroke-width: 2; }
+.m12pin { fill: #c9a227; }
+.m12led { fill: #3d3412; }
+.m12led.on { fill: #ffd400; filter: drop-shadow(0 0 4px #ffd400); }
+.cable { fill: none; stroke: #20262c; stroke-width: 5; stroke-linecap: round; }
+.cable.on { stroke: #6b5a10; }
+.cabletop { fill: none; stroke: #4a525a; stroke-width: 2; stroke-linecap: round; }
+.motorcable { fill: none; stroke: #f39200; stroke-width: 5; }
+.led2 { fill: #24303b; stroke: #0f1820; }
+.led2.ok { fill: #3ad04f; }
+.led2.bad { fill: #ff3b30; animation: blink 0.6s steps(2) infinite; }
+.led2.warn { fill: #f0a020; }
+@keyframes blink { 50% { opacity: 0.25; } }
+.pkt rect { rx: 4; }
+.pkt.out rect { fill: #2f9bff; }
+.pkt.in rect { fill: #22a447; }
+.pkt text { font: 700 15px var(--mono); fill: #fff; }
+.pkt { filter: drop-shadow(0 2px 4px #000a); }
+.xmark { stroke: #ff3b30; stroke-width: 4; }
+.diag { font: 12px "Segoe UI", sans-serif; fill: #c9d4de; }
+.diag.bad { fill: #ff8a80; font-weight: 700; }
+.lcd { fill: #0f2a1a; stroke: #0a1a10; }
+.lcdtxt { font: 700 16px var(--mono); fill: #5dff8a; }
+.beam2 { stroke: #ff3b30; stroke-width: 2; stroke-dasharray: 4 4; opacity: 0.6; }
+.beam2.on { opacity: 1; stroke-width: 3; }
+.pbtn { cursor: pointer; }
+.pbtn:hover circle:first-child { stroke: #ffd23f; stroke-width: 3; }

@@ -1,0 +1,50 @@
+/* Quiz: bygger på grunder.css och larsidor.css. Stort nog att visa på projektor. */
+.page { max-width: 1000px; }
+.btn.ljus { background: #fff; color: var(--ink); border-color: #8a96a3; }
+.btn.ljus:hover { border-color: #1f6fd0; }
+.qknappar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+
+/* Områdena */
+.omraden { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap: 10px; margin-top: 10px; }
+.omrade {
+  display: flex; flex-direction: column; gap: 2px; text-align: left; font: inherit; cursor: pointer;
+  background: #fff; border: 1px solid var(--line); border-top: 5px solid #1f6fd0; border-radius: 8px; padding: 12px 14px; color: var(--ink);
+}
+.omrade:hover, .omrade:focus-visible { border-color: #1f6fd0; box-shadow: 0 4px 14px #0002; }
+.omrade b { font-size: 17px; }
+.omrade span { color: var(--muted); font-size: 13px; }
+.omrade small { margin-top: 6px; font-size: 13px; font-weight: 600; color: #5d6a78; }
+.omrade.klar { border-top-color: var(--on); }
+.omrade.klar small { color: #0d7a2c; }
+
+/* En fråga */
+.qhuvud { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: baseline; font-size: 14px; color: var(--muted); }
+.qomr { font-weight: 700; color: #1f6fd0; }
+.qpoang { margin-left: auto; font-weight: 700; color: #0d7a2c; }
+.qprog { height: 8px; background: #e3e8ed; border-radius: 4px; margin: 8px 0 14px; overflow: hidden; }
+.qprog span { display: block; height: 100%; width: 0; background: #1f6fd0; transition: width .3s; }
+.qtext { font-size: 22px; line-height: 1.3; margin: 0 0 12px; }
+pre.kod { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; font-size: 16px; overflow-x: auto; margin: 0 0 12px; }
+.qsvar { display: grid; gap: 8px; }
+.svar {
+  display: flex; align-items: center; gap: 12px; text-align: left; font: inherit; font-size: 17px; cursor: pointer;
+  background: #fff; border: 2px solid #c3ccd5; border-radius: 8px; padding: 10px 14px; color: var(--ink);
+}
+.svar:hover:not(:disabled) { border-color: #1f6fd0; background: #f3f8ff; }
+.svar:disabled { cursor: default; }
+.snr { flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #e3e8ed; font-weight: 700; font-size: 14px; }
+.svar.ratt { border-color: var(--on); background: #dcf3e2; }
+.svar.ratt .snr { background: var(--on); color: #fff; }
+.svar.fel { border-color: #d23b3b; background: #fdeceb; }
+.svar.fel .snr { background: #d23b3b; color: #fff; }
+.svar:disabled:not(.ratt):not(.fel) { opacity: .55; }
+.qforkl { margin-top: 12px; padding: 10px 14px; border-radius: 0 8px 8px 0; background: #fff; border-left: 5px solid; font-size: 16px; }
+.qforkl.ratt { border-color: var(--on); }
+.qforkl.fel { border-color: #d23b3b; }
+
+/* Resultatet */
+.rpoang { font-size: 34px; font-weight: 700; margin: 4px 0; color: #1f6fd0; }
+.rfel { background: #fff; border: 1px solid var(--line); border-left: 5px solid #d23b3b; border-radius: 0 8px 8px 0; padding: 8px 12px; margin: 8px 0; }
+.rfel p { margin: 4px 0; }
+.dittsvar { color: #b3261e; font-weight: 600; }
+.rattsvar { color: #0d7a2c; font-weight: 600; }

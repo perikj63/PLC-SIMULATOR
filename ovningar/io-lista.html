@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>IO-lista Transportör 1</title>
+  <link rel="stylesheet" href="hafte.css">
+  <style>
+    td:first-child, th:first-child { white-space: nowrap; width: 1%; }
+    td:nth-child(2) { white-space: nowrap; width: 1%; }
+    td.note { width: 18%; }
+    h2 .n { font-size: 14px; font-weight: 400; color: var(--muted); }
+    @media print { body { font-size: 9.5pt; } table { font-size: 9pt; } th, td { padding: 3px 5px; } h2 { margin-top: 14px; } }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <a href="../start.html">⌂ Start</a>
+    <button onclick="print()">Skriv ut</button>
+  </div>
+  <div class="page">
+    <h1>IO-lista: Transportör 1 (+TRP1)</h1>
+    <p class="sub">Alla in- och utgångar och minnesbitar som program 4 "Hela flödet" använder. Använd listan när du felsöker. Samma namn står på skylten på komponenten och i EPLAN-schemat.</p>
+
+    <div class="box info">
+      <h3>Så läser du ett EPLAN-namn</h3>
+      <p><code>+TRP1-BG10321</code>: <b>+TRP1</b> är platsen (Transportör 1). <b>-BG</b> är typen: givare. <b>10321</b> är adressen: byte 1032, bit 1, alltså <code>%I1032.1</code>.</p>
+      <p>Typer: <b>BG</b> givare · <b>MB</b> ventilspole · <b>MA</b> motor (bandmotorn, styrs via omriktaren) · <b>TA</b> frekvensomriktare · <b>SG</b> nödstopp · <b>KF</b> relä · <b>QA</b> kontaktor · <b>PF</b> signallampa eller ljustorn.<br>
+      Adresser: <b>%I</b> ingång (från givare till PLC:n) · <b>%Q</b> utgång (från PLC:n till ventil, motor eller lampa) · <b>%M</b> minnesbit (i PLC:n, till exempel knappar och lampor på manöverpanelen och HMI:n).</p>
+      <p>Minnesbitarna (<b>%M</b>) har inga EPLAN-namn, för de finns bara i PLC:n och inte som kabel eller komponent. Början av namnet säger var signalen hör hemma: <b>MP_</b> manöverpanelen (knappar och lampor, till exempel <code>MP_StartCykel</code>) · <b>HMI_</b> pekskärmen (till exempel <code>HMI_LarmFinns</code>) · <b>Ljuspelare_</b> ljuspelaren på cellen (röd, gul, grön). <code>_Lampa</code> i slutet betyder lampan i knappen.</p>
+      <p class="muted">Adresserna för robotarna, Transportör 3, manöverpanelen och HMI:n är påhittade i simulatorn. Kontrollera dem i TIA Portal på den riktiga maskinen.</p>
+    </div>
+
+    <div id="lista"><p class="muted">Listan byggs från simulatorns tagglista. Om inget syns här: kontrollera att mappen <code>js</code> ligger bredvid mappen <code>ovningar</code>.</p></div>
+  </div>
+
+  <script src="../js/tags.js"></script>
+  <script src="../js/examples.js"></script>
+  <script src="../js/ovning.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    // Taggarna som program 4 använder, de som felen i övningen använder, och
+    // omriktarens felsignal, som behövs vid felsökning fast programmet inte läser den.
+    const prog = EXAMPLES.find((ex) => /^4\./.test(ex.title)).code;
+    const text = prog + OVNING.FEL.map((f) => f.till || '').join('\n') + '"+TRP1-TA21000 Fel"';
+    const names = new Set([...text.matchAll(/"([^"]+)"/g)].map((m) => m[1].toUpperCase()));
+    const tags = IO_TAGS.filter((t) => names.has(t.name.toUpperCase()));
+
+    // Grupper i den ordning de står i listan.
+    const GROUPS = [
+      ['Ingångar: säkerhet', (t) => /SG8200|QA6250/.test(t.name)],
+      ['Ingångar: givare på Transportör 1', (t) => t.addr[0] === 'I' && /^\+TRP1-BG/.test(t.name)],
+      ['Ingångar: cellbågen vid Montering 1', (t) => t.addr[0] === 'I' && /^\+MNT1/.test(t.name)],
+      ['Ingångar: motor och Transportör 3', (t) => t.addr[0] === 'I' && /TA2|TRP3/.test(t.name)],
+      ['Ingångar: robotarna', (t) => t.addr[0] === 'I' && /^\+ROB/.test(t.name)],
+      ['Utgångar: ventiler på Transportör 1', (t) => t.addr[0] === 'Q' && /-MB/.test(t.name)],
+      ['Utgångar: motorer och lampor', (t) => t.addr[0] === 'Q' && /TA2|-KF/.test(t.name)],
+      ['Utgångar: robotarna', (t) => t.addr[0] === 'Q' && /^\+ROB/.test(t.name)],
+      ['Minnesbitar: manöverpanelen', (t) => t.addr[0] === 'M' && /^MP_|^Ljuspelare/.test(t.name)],
+      ['Minnesbitar: HMI:n', (t) => t.addr[0] === 'M'],
+    ];
+    const num = (a) => a.slice(1).split('.').map(Number);
+    const byAddr = (x, y) => { const a = num(x.addr), b = num(y.addr); return a[0] - b[0] || a[1] - b[1]; };
+    const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+    const left = new Set(tags);
+    let html = '';
+    for (const [title, test] of GROUPS) {
+      const rows = [...left].filter(test).sort(byAddr);
+      if (!rows.length) continue;
+      rows.forEach((t) => left.delete(t));
+      html += `<h2>${title} <span class="n">(${rows.length})</span></h2><div class="wrap"><table>
+        <tr><th>Adress</th><th>Tagg (EPLAN-namn)</th><th>Beskrivning</th><th>Anteckning</th></tr>
+        ${rows.map((t) => `<tr><td><code>%${t.addr}</code></td><td><code>"${esc(t.name)}"</code></td><td>${esc(t.comment)}</td><td class="note"></td></tr>`).join('')}
+      </table></div>`;
+    }
+    if (left.size) {
+      html += `<h2>Övrigt</h2><table>${[...left].sort(byAddr).map((t) => `<tr><td><code>%${t.addr}</code></td><td><code>"${esc(t.name)}"</code></td><td>${esc(t.comment)}</td><td class="note"></td></tr>`).join('')}</table>`;
+    }
+    html += `<p class="muted">${tags.length} taggar. Hela tagglistan finns i simulatorns bevakningstabell.</p>`;
+    document.getElementById('lista').innerHTML = html;
+  })();
+  </script>
+</body>
+</html>

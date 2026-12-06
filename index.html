@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BCG PLC-simulator</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <strong>BCG PLC-simulator</strong>
+      <span>Robotcellen · Transportör 1</span>
+    </div>
+    <div class="plc-bar">
+      <div class="plc-row">
+        <span class="plc-name">PLC_1</span>
+        <span id="plcLed" class="state-led stop"></span>
+        <span id="plcState" class="plc-state">STOP</span>
+        <button id="btnRun" class="btn">RUN</button>
+        <button id="btnStop" class="btn">STOP</button>
+      </div>
+      <div class="plc-sub">
+        <span id="plcProg" class="plc-prog"></span>
+        <span id="plcInfo" class="muted"></span>
+      </div>
+    </div>
+    <div class="top-tools">
+      <button type="button" id="ovnBadge" class="ovn-badge"><span class="ovn-lbl" id="ovnRoll">Elev</span><b id="ovnKod" hidden></b><span id="ovnProg" class="ovn-prog"></span></button>
+      <button type="button" id="btnTchOut" class="btn tch-out" hidden title="Logga ut läraren. Övningen avslutas, och eleverna väljer sedan själva program.">⏏ Logga ut</button>
+      <label class="speed" title="Simuleringens hastighet">Simulering
+        <select id="simSpeed">
+          <option value="0.25">0,25×</option>
+          <option value="0.5">0,5×</option>
+          <option value="1" selected>1×</option>
+          <option value="2">2×</option>
+          <option value="4">4×</option>
+        </select>
+      </label>
+      <span class="sound" title="Ljud från banden och robotarna">
+        <button id="btnSound" class="btn" aria-pressed="false" title="Motorljud när banden går och robotarna rör sig">🔇 Ljud</button>
+        <input type="range" id="soundVol" class="sound-vol" min="0" max="100" value="50" title="Ljudnivå för band och robotar" aria-label="Ljudnivå för band och robotar">
+      </span>
+      <span class="sep" aria-hidden="true"></span>
+      <a class="btn" href="start.html" title="Startsidan med alla sidor">⌂ Start</a>
+      <button id="btnReport" class="btn" title="Felanmälan till underhåll: när något i maskinen är trasigt" aria-haspopup="dialog">🔧 Felanmälan</button>
+      <button id="btnSettings" class="btn" title="Inställningar: namnrutor och felsimulering" aria-haspopup="dialog">⚙ Inställningar</button>
+    </div>
+  </header>
+
+  <dialog id="settings" class="settings" aria-labelledby="setTitle"><div class="set-body">
+    <div class="set-head">
+      <h2 id="setTitle">Inställningar</h2>
+      <button class="btn" id="setClose" title="Stäng (Esc)" aria-label="Stäng">✕</button>
+    </div>
+    <section>
+      <h3>Namnrutor på Givarlayout</h3>
+      <p class="muted">Bocka i de stationer vars rutor med givare, ventiler och motor ska synas. Punkterna på banan syns alltid, och namnet visas när du håller musen över en punkt.</p>
+      <div class="set-cols">
+        <fieldset><legend>Transportör 1</legend><div id="setLbl1" class="set-list"></div></fieldset>
+        <fieldset><legend>Transportör 2</legend><div id="setLbl2" class="set-list"></div></fieldset>
+      </div>
+      <div class="set-row">
+        <button class="btn" id="setLblAll">Visa alla</button>
+        <button class="btn" id="setLblNone">Dölj alla</button>
+      </div>
+    </section>
+    <section>
+      <h3>Bevakningstabell</h3>
+      <p class="muted">Välj vilka delar av cellen som syns i bevakningstabellen.</p>
+      <label class="set-check"><input type="checkbox" id="setWatchUsed"> Bara taggar som programmet i PLC:n använder</label>
+      <fieldset><legend>Delar</legend><div id="setWatch" class="set-list set-list2"></div></fieldset>
+    </section>
+    <details class="set-faults">
+      <summary>Felsimulering</summary>
+      <p class="muted">Lägg in ett fel i anläggningen. Simulatorn larmar som ProDiag i cellen. Felet ligger kvar tills du tar bort det här.</p>
+      <label title="Givaren ser aldrig något, som en trasig givare">Trasig givare <select id="selDead"></select></label>
+      <label title="Något ligger framför givaren, till exempel en busbar. Den ser alltid något">Föremål framför givare <select id="selStuck"></select></label>
+      <label><input type="checkbox" id="chkDrive"> TA21000 fel (motorn går inte)</label>
+      <div class="set-row"><button class="btn" id="btnNoFaults">Ta bort alla fel</button></div>
+    </details>
+  </div></dialog>
+
+  <!-- Lärarläge för felsökningsövningen. Öppnas med Ctrl+Shift+L eller fem
+       snabba klick på Elektroautomatiks symbol i HMI:ns bildhuvud. -->
+  <dialog id="teacher" class="settings teacher" aria-labelledby="tchTitle"><div class="set-body">
+    <div class="set-head">
+      <h2 id="tchTitle">Lärarläge</h2>
+      <button class="btn" id="tchClose" title="Stäng (Esc)" aria-label="Stäng">✕</button>
+    </div>
+    <form id="tchLogin" class="tch-login">
+      <label>Lärarkod <input type="password" id="tchPin" inputmode="numeric" autocomplete="off" size="8"></label>
+      <button class="btn primary" type="submit">OK</button>
+      <span id="tchPinMsg" class="tch-err"></span>
+    </form>
+    <div id="tchMain" hidden>
+      <p class="muted">Välj en felkod och tryck Starta, eller tryck F1–F12 på tangentbordet (F1 = inget fel). Koden syns i sidhuvudet. Inloggningen startar F1, om ingen övning redan pågår. Listan visar bara kod och nivå: vad koderna betyder står i lathunden i facit. Rutan stängs, och simulatorn startas om med program 4 "Hela flödet" i editorn och i PLC:n, och felet inlagt. Felet syns inte för eleverna, inte heller under Inställningar. Delete eller Avsluta övningen tar bort felet helt och går tillbaka till F1, så att maskinen går att återställa och köra. Du är inloggad, och felet ligger kvar, även om sidan laddas om, tills du loggar ut eller stänger fliken. Logga ut lärare avslutar övningen, och då väljer eleverna själva vilket program de laddar ner.</p>
+      <label class="tch-sel">Fel <select id="tchFel"></select></label>
+      <div class="set-row">
+        <button class="btn primary" id="tchStart">Starta övningen</button>
+        <button class="btn" id="tchEnd" title="Tar bort felet helt. Samma som Delete på tangentbordet.">Avsluta övningen <kbd>Delete</kbd></button>
+        <button class="btn" id="tchLogout" title="Avslutar övningen och lärarläget. Eleverna väljer sedan själva program.">Logga ut lärare</button>
+      </div>
+      <h3>Läget på den här datorn</h3>
+      <p id="tchStatus" class="tch-status"></p>
+      <div class="set-row"><button class="btn" id="tchRepair" title="Efter en riktig felanmälan från eleverna. Gäller bara fel som sitter i maskinen, se facit." hidden>Laga felet i maskinen</button></div>
+    </div>
+  </div></dialog>
+
+  <!-- Felanmälan: eleverna anmäler ett fel i maskinen till underhåll. Stämmer
+       komponenten och felet med det dolda felet i övningen, lagas det. -->
+  <dialog id="report" class="settings teacher" aria-labelledby="repTitle"><div class="set-body">
+    <div class="set-head">
+      <h2 id="repTitle">Felanmälan till underhåll</h2>
+      <button class="btn" id="repClose" title="Stäng (Esc)" aria-label="Stäng">✕</button>
+    </div>
+    <p class="muted">Använd felanmälan när något i maskinen är trasigt, och programmet är rätt. Underhåll kontrollerar komponenten du anmäler och lagar den om felet stämmer. Ett fel i programmet rättar du själv i editorn.</p>
+    <form id="repForm" class="rep-form">
+      <label>1. Vilken komponent? <select id="repKomp"></select></label>
+      <label>2. Vad är fel? <select id="repSort">
+        <option value="">Välj fel</option>
+        <option value="ser-inget">Givaren ser ingenting, fast det står något där (signalen är 0)</option>
+        <option value="ser-nagot">Givaren ser något, fast det inte står något där (signalen är 1)</option>
+        <option value="omriktare">Frekvensomriktaren har fel (motorn går inte)</option>
+      </select></label>
+      <div class="set-row"><button class="btn primary" type="submit">Skicka felanmälan</button></div>
+    </form>
+    <p id="repSvar" class="tch-status" hidden></p>
+  </div></dialog>
+
+  <main class="layout">
+    <div class="card plant-card">
+      <div class="hmi-bezel">
+        <div class="hmi-screen">
+          <div class="hmi-head">
+            <img class="hmi-logo" src="img/elektroautomatik.svg" alt="Elektroautomatik" title="Elektroautomatik">
+            <span class="hmi-styr">
+              <button class="hb" id="hmiStyr" title="Maskin till och från">Styrknappar</button>
+              <!-- Styrknappar fälls ut som en smal list under knappen. -->
+              <span class="hmi-popup hmi-styrpop" id="hmiPopup" hidden>
+                <button class="hb" id="hmiOn" title="MASKIN TILL: i simulatorn sätts PLC:n i RUN">MASKIN TILL</button>
+                <button class="hb" id="hmiOff" title="MASKIN FRÅN: i simulatorn sätts PLC:n i STOP">MASKIN FRÅN</button>
+                <button class="hb" id="hmiPopClose" title="Stäng" aria-label="Stäng">✕</button>
+              </span>
+            </span>
+            <span class="hmi-login"><button class="hb" id="hmiLogin" title="Logga in. Det går också att hålla fram kortet mot kortläsaren på manöverpanelen.">Logga in</button><span id="hmiUser">Användare:</span></span>
+            <span class="hmi-mode" id="hmiMode"></span>
+            <span class="hmi-cell">Robotcell</span>
+            <span class="hmi-time" id="hmiTime"></span>
+            <span class="hmi-warn" id="hmiWarn" title="Lyser när det finns larm eller varningar">⚠</span>
+          </div>
+          <div class="hmi-alarm" id="hmiAlarm" title="Klicka för att se alla larm i Diagnostik">
+            <span id="hmiAlarmText"></span><span id="hmiAlarmCount" class="hmi-count"></span>
+            <span id="hmiAlarmTime"></span><span id="hmiAlarmState"></span>
+            <button class="hb" id="hmiCode" title="Gå till PLC-programmet">Visa PLC-kod</button>
+          </div>
+          <div class="hmi-body">
+            <section class="hv" id="hv-oversikt" hidden></section>
+            <section class="hv" id="hv-givare" hidden>
+              <div class="plant-wrap">
+                <svg id="plant" viewBox="0 0 1600 670" role="img" aria-label="Transportör 1 sedd uppifrån, med givare, stopp, indexeringar och motor"></svg>
+              </div>
+            </section>
+            <section class="hv" id="hv-start" hidden></section>
+            <section class="hv" id="hv-manuell" hidden>
+              <div class="hv-title">Manuell Transportör 1 <span class="hv-sub" id="manualState"></span></div>
+              <div id="manualPlant" class="manual-plant"></div>
+              <div id="manual" class="manual"></div>
+              <p class="hv-note">Bandet och indexeringarna: håll in pilknappen så länge rörelsen ska pågå. Stoppen och robotarna är bistabila: klicka en gång för till, en gång till för från. Så kör du en palett förbi ett stopp: klicka ner stoppet och håll in Fram. Vänster pil kör mot utgångsläget, höger pil från det. Gul ruta = utgången styrs, grön ruta = ändläget nått. En grå pil betyder att rörelsen är förreglad.</p>
+            </section>
+            <section class="hv" id="hv-larm" hidden></section>
+            <section class="hv" id="hv-historik" hidden></section>
+            <section class="hv" id="hv-process" hidden></section>
+            <section class="hv" id="hv-underhall" hidden></section>
+            <div class="hmi-clean" id="hmiClean" hidden>Skärmen är låst för rengöring<b id="hmiCleanLeft"></b></div>
+          </div>
+          <div class="hmi-info" id="hmiInfo"></div>
+          <nav class="hmi-foot" aria-label="Bildbyte">
+            <div class="hmi-row" id="hmiPics"></div>
+            <div class="hmi-row" id="hmiGroups"></div>
+          </nav>
+        </div>
+      </div>
+      <div class="panel-card">
+        <div class="card-head"><h2>Manöverpanel</h2><span class="muted">sitter under HMI:n, som i cellen</span></div>
+        <div class="panel-row">
+          <div class="mpanel">
+            <div class="mpc estop-c">
+              <div class="plate">NÖDSTOPP</div>
+              <button class="estop" id="pbEstop" aria-label="Nödstopp" title="Klicka: tryck in. Klicka igen: dra ut."></button>
+              <code>-SG8200 %I820.0</code>
+            </div>
+            <div class="mpc">
+              <div class="plate">VAL DRIFTMODE<br>AUTO/MAN</div>
+              <button class="selector auto" id="selAuto" aria-label="VAL DRIFTMODE AUTO/MAN" title="Vänster = AUTO, höger = MAN"><span class="knob"></span></button>
+              <code>%M10.5</code>
+            </div>
+            <div class="mpc">
+              <div class="plate">START CYKEL</div>
+              <button class="lb green" id="pbStart" aria-label="START CYKEL"></button>
+              <code>%M10.0</code>
+            </div>
+            <div class="mpc">
+              <div class="plate">STOPP CYKEL</div>
+              <button class="lb white" id="pbStop" aria-label="STOPP CYKEL"></button>
+              <code>%M10.1</code>
+            </div>
+            <div class="mpc">
+              <div class="plate">HÅLL CYKEL</div>
+              <button class="lb yellow raised" id="pbHold" aria-label="HÅLL CYKEL"></button>
+              <code>%M10.2</code>
+            </div>
+            <div class="mpc">
+              <div class="plate">TILL<br>UTGÅNGSLÄGE</div>
+              <button class="lb white" id="pbHome" aria-label="TILL UTGÅNGSLÄGE"></button>
+              <code>%M10.3</code>
+            </div>
+            <div class="mpc">
+              <div class="plate">ÅTERSTÄLLNING<br>SÄKERHET</div>
+              <button class="lb blue" id="pbSafety" aria-label="ÅTERSTÄLLNING SÄKERHET"></button>
+              <code>säkerhetskrets</code>
+            </div>
+            <div class="mpc">
+              <div class="plate">ÅTERSTÄLLNING<br>LARM</div>
+              <button class="lb red" id="pbAck" aria-label="ÅTERSTÄLLNING LARM" title="ÅTERSTÄLLNING LARM: kvitterar larmen. Blinkar = okvitterat larm, fast = kvitterat larm finns kvar. Efter nödstopp: ÅTERSTÄLLNING SÄKERHET först, sedan den här."></button>
+              <code>%M10.4</code>
+            </div>
+            <div class="mpc">
+              <div class="plate">MANUELL UTAN<br>FÖRREGLING</div>
+              <button class="keysw" id="keyBypass" aria-label="MANUELL UTAN FÖRREGLING" title="Nyckelbrytare. Klicka för att vrida. Till = handkörning utan förreglingar"><span class="key"></span></button>
+              <code>%M10.6</code>
+            </div>
+            <span class="rfid-wrap">
+              <button class="rfid" id="rfid" aria-label="Taggläsare RF1060R" aria-describedby="rfidPicText"><span class="rfid-name">RF1060R</span><span class="rfid-mark"></span><span class="rfid-led"></span></button>
+              <!-- Visas när musen är över taggläsaren: så loggar man in i cellen. -->
+              <span class="rfid-pic" aria-hidden="true">
+                <img src="img/rfid-login.svg" alt="" width="260" height="150">
+                <span id="rfidPicText">Logga in genom att hålla fram din RFID-tagg mot taggläsaren. Taggen Trainer1 kör cellen. Bara Admin1 får också handköra manuellt och ändra under Process. I simulatorn klickar du på en tagg under läsaren eller drar den dit. Samma tagg en gång till loggar ut.</span>
+              </span>
+              <!-- RFID-taggarna: klicka eller dra fram till läsaren för att logga in. -->
+              <span class="rfid-tags" role="group" aria-label="RFID-taggar">
+                <button class="rfid-tag" type="button" data-user="Trainer1" title="Taggen Trainer1: köra cellen. Klicka, eller dra den till taggläsaren. En gång till loggar ut."><span>Trainer1</span></button>
+                <button class="rfid-tag admin" type="button" data-user="Admin1" title="Taggen Admin1: också handköra manuellt och ändra under Process. Klicka, eller dra den till taggläsaren. En gång till loggar ut."><span>Admin1</span></button>
+              </span>
+            </span>
+          </div>
+          <div class="tower" aria-label="Ljuspelare">
+            <span class="tw red" id="towerRed" title="Ljuspelare_Rod %M21.0"></span>
+            <span class="tw yellow" id="towerYellow" title="Ljuspelare_Gul %M21.1"></span>
+            <span class="tw green" id="towerGreen" title="Ljuspelare_Gron %M21.2"></span>
+            <span class="tw-pole"></span>
+            <code>%M21.0–2</code>
+          </div>
+        </div>
+        <p class="muted panel-note">DRIFTMODE står i AUTO. MAN är bara till för att handköra en rörelse (HMI-bilden Manuell). Knapparna lyser när PLC:n tänder lampan (%M20.x). ÅTERSTÄLLNING SÄKERHET blinkar när säkerhetskretsen behöver återställas efter ett nödstopp.</p>
+      </div>
+      <div class="tools">
+        <span class="muted">Simulator:</span>
+        <button id="btnReset" class="btn" title="Som när cellen har körts bakåt: tre tomma paletter i början av banan">Återställ banan</button>
+        <span class="legend">
+          <span class="lg module"></span>modullåda
+          <span class="lg cell"></span>cell
+          <span class="lg busbar"></span>busbar
+          <span class="lg busy"></span>robot arbetar
+        </span>
+      </div>
+    </div>
+
+    <section class="col-left">
+      <div class="card" id="codeCard">
+        <div class="card-head">
+          <h2>PLC-program <span class="muted" id="langName">Structured Text</span> <span id="fileName" class="file-name"></span></h2>
+          <div class="lang" role="group" aria-label="Visa programmet som">
+            <button class="active" data-lang="ST" title="Structured Text: här skriver du programmet">ST</button>
+            <button data-lang="FBD" title="Funktionsplan, ritad från ST-koden">FBD</button>
+            <button data-lang="LAD" title="Ladder, ritad från ST-koden">LAD</button>
+          </div>
+          <button id="btnOpen" class="btn" title="Öppna ett sparat program (.scl)">Öppna…</button>
+          <button id="btnSave" class="btn" title="Spara programmet som fil (Ctrl+S)">Spara</button>
+          <input type="file" id="fileInput" accept=".scl,.st,.txt" hidden>
+          <select id="examples" aria-label="Välj PLC-program"></select>
+          <button id="btnDownload" class="btn primary" aria-describedby="dlTip">Ladda ner till PLC</button>
+          <button id="btnClearPlc" class="btn" title="Ta bort programmet ur PLC:n. Grundprogrammet laddas in, som när simulatorn startar. Programmet i editorn finns kvar.">Rensa PLC</button>
+          <button id="btnFloatCode" class="btn">⧉ Eget fönster</button>
+        </div>
+        <div class="editor">
+          <pre id="gutter" aria-hidden="true"></pre>
+          <textarea id="code" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off" aria-label="Programkod"></textarea>
+        </div>
+        <div id="diagramWrap" class="diagram-wrap" hidden>
+          <div class="diagram-note muted">Ritat från ST-koden. Byt till ST för att ändra programmet. Gröna kontakter och spolar visar värdena när PLC:n kör programmet.</div>
+          <div id="diagram" class="diagram"></div>
+        </div>
+        <div id="msg" class="msg"></div>
+      </div>
+    </section>
+
+    <section class="col-right">
+      <div class="card" id="watchCard">
+        <div class="card-head"><h2>Bevakningstabell</h2><span class="muted">uppdateras medan PLC:n kör · högerklicka på en tagg: var används den?</span><button id="btnFloatWatch" class="btn">⧉ Eget fönster</button></div>
+        <div class="watch-wrap">
+          <table class="watch">
+            <thead><tr><th>Namn</th><th>Adress</th><th>Typ</th><th>Värde</th><th>Kommentar</th></tr></thead>
+            <tbody id="watchBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="dlTip" class="dl-tip" role="tooltip" hidden>
+    <svg viewBox="0 0 420 170" aria-hidden="true">
+      <!-- Datorn med TIA Portal -->
+      <rect x="10" y="22" width="120" height="78" rx="5" class="dl-screen-frame"/>
+      <rect x="18" y="30" width="104" height="62" class="dl-screen"/>
+      <rect x="18" y="30" width="104" height="10" class="dl-screen-bar"/>
+      <text x="22" y="38" class="dl-tiny">TIA Portal</text>
+      <text x="24" y="54" class="dl-code">IF "Start" THEN</text>
+      <text x="30" y="64" class="dl-code">kor := TRUE;</text>
+      <text x="24" y="74" class="dl-code">END_IF;</text>
+      <rect x="40" y="80" width="62" height="8" rx="2" class="dl-progress"/>
+      <rect x="40" y="80" width="62" height="8" rx="2" class="dl-progress-bar"/>
+      <path d="M55 100 L85 100 L92 112 L48 112 Z" class="dl-stand"/>
+      <rect x="20" y="112" width="104" height="8" rx="2" class="dl-stand"/>
+      <text x="70" y="138" class="dl-label" text-anchor="middle">Dator</text>
+      <text x="70" y="151" class="dl-small" text-anchor="middle">192.168.0.10</text>
+      <!-- Ethernetkabeln med RJ45 i båda ändar -->
+      <path id="dlCable" d="M130 70 C 190 70, 200 105, 290 92" class="dl-cable"/>
+      <rect x="127" y="65" width="10" height="10" rx="1" class="dl-rj45"/>
+      <rect x="284" y="87" width="10" height="10" rx="1" class="dl-rj45"/>
+      <circle r="4" class="dl-packet"><animateMotion dur="1.2s" repeatCount="indefinite"><mpath href="#dlCable"/></animateMotion></circle>
+      <circle r="4" class="dl-packet"><animateMotion dur="1.2s" begin="-0.4s" repeatCount="indefinite"><mpath href="#dlCable"/></animateMotion></circle>
+      <circle r="4" class="dl-packet"><animateMotion dur="1.2s" begin="-0.8s" repeatCount="indefinite"><mpath href="#dlCable"/></animateMotion></circle>
+      <text x="210" y="62" class="dl-small" text-anchor="middle">Ethernet (PROFINET)</text>
+      <!-- PLC:n, en S7-1500 med display och lysdioder -->
+      <rect x="292" y="28" width="22" height="104" rx="2" class="dl-rail"/>
+      <rect x="300" y="24" width="92" height="112" rx="4" class="dl-plc"/>
+      <rect x="306" y="30" width="80" height="8" class="dl-plc-top"/>
+      <text x="346" y="36.5" class="dl-tiny dl-white" text-anchor="middle">SIEMENS</text>
+      <rect x="312" y="46" width="44" height="30" rx="2" class="dl-display"/>
+      <text x="334" y="58" class="dl-tiny dl-white" text-anchor="middle">PLC_1</text>
+      <text x="334" y="69" class="dl-tiny dl-green" text-anchor="middle">RUN</text>
+      <circle cx="364" cy="50" r="3.5" class="dl-led run"/><text x="370" y="52" class="dl-tiny">RUN</text>
+      <circle cx="364" cy="61" r="3.5" class="dl-led err"/><text x="370" y="63" class="dl-tiny">ERR</text>
+      <circle cx="364" cy="72" r="3.5" class="dl-led mnt"/><text x="370" y="74" class="dl-tiny">MT</text>
+      <rect x="312" y="86" width="12" height="10" rx="1" class="dl-port"/>
+      <rect x="328" y="86" width="12" height="10" rx="1" class="dl-port"/>
+      <text x="326" y="106" class="dl-tiny" text-anchor="middle">X1 P1 · P2</text>
+      <text x="346" y="150" class="dl-label" text-anchor="middle">PLC S7-1500</text>
+      <text x="346" y="163" class="dl-small" text-anchor="middle">192.168.0.1</text>
+    </svg>
+    <p><b>Ladda ner till PLC</b> (Ctrl+Enter): programmet kontrolleras på datorn och skickas sedan via Ethernetkabeln till PLC:n. PLC:n kör det i RUN, en cykel i taget.</p>
+    <p class="dl-tia">I TIA Portal: markera PLC_1 och välj <b>Online → Ladda ner till enhet</b>.</p>
+  </div>
+
+  <script src="js/tags.js"></script>
+  <script src="js/st.js"></script>
+  <script src="js/diagram.js"></script>
+  <script src="js/xref.js"></script>
+  <script src="js/trp2.js"></script>
+  <script src="js/plant.js"></script>
+  <script src="js/zoom.js"></script>
+  <script src="js/view.js"></script>
+  <script src="js/stopcad.js"></script>
+  <script src="js/indexcad.js"></script>
+  <script src="js/stopdetail.js"></script>
+  <script src="js/trp2view.js"></script>
+  <script src="js/hmi.js"></script>
+  <script src="js/sound.js"></script>
+  <script src="js/examples.js"></script>
+  <script src="js/ovning.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

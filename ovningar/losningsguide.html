@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lösningsguide Felsökning TRP1</title>
+  <link rel="stylesheet" href="hafte.css">
+  <style>
+    /* Lösningsguiden: ett kort per fel. Varje steg har en ruta att kryssa i. */
+    .fault h3 { font-size: 17px; }
+    .fault.maskin { border-left-color: var(--warn); }
+    .ser { background: var(--soft); border-radius: 4px; padding: 6px 10px; margin: 0 0 8px; }
+    .steg { list-style: none; padding-left: 0; margin: 0 0 6px; counter-reset: steg; }
+    .steg > li { counter-increment: steg; position: relative; padding-left: 62px; margin: 7px 0; break-inside: avoid; }
+    .steg > li::before {
+      content: ""; position: absolute; left: 0; top: 3px; width: 15px; height: 15px;
+      border: 1.5px solid var(--ink); border-radius: 2px;
+    }
+    .steg > li::after { content: counter(steg) "."; position: absolute; left: 26px; top: 0; font-weight: 700; }
+    .steg .del { list-style: none; padding: 0; margin: 12px 0 2px; font-size: 13px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: .04em; color: var(--muted); counter-increment: none; }
+    .steg .del::before, .steg .del::after { content: none; }
+    .steg pre { margin: 2px 0 6px; font-size: 12px; }
+    /* Det som ska ändras: fet stil och gul bakgrund, som syns även i svartvit utskrift. */
+    .steg pre b, .steg code b { background: #ffe27a; padding: 0 2px; border-radius: 2px; font-weight: 700; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .fore { border-left: 4px solid var(--stop); }
+    .efter { border-left: 4px solid var(--ok); }
+    .etikett { font-weight: 600; margin: 6px 0 0; }
+    .etikett.fel { color: var(--stop); }
+    .etikett.ratt { color: var(--ok); }
+    .klart { margin: 8px 0 0; font-weight: 600; color: var(--ok); }
+    .hitta td:first-child { width: 58%; }
+    .hitta td:last-child { white-space: nowrap; font-weight: 600; }
+    .var td:first-child { width: 30%; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <a href="../start.html">⌂ Start</a>
+    <button onclick="print()">Skriv ut</button>
+  </div>
+  <div class="page">
+
+    <h1>Lösningsguide: hitta och laga felet</h1>
+    <p class="sub">Felsökning på Transportör 1 · Uppgift 4 i övningshäftet · Program 4 "Hela flödet"</p>
+
+    <div class="box info">
+      <h3>Så använder du guiden</h3>
+      <ol>
+        <li>Kör <b>startsekvensen</b> här nedanför och titta noga på vad som händer.</li>
+        <li>Gå till tabellen <b>Vilket fel har du?</b> på nästa sida. Leta upp det du ser. Där står vilket kort du ska följa.</li>
+        <li>Följ kortet <b>ett steg i taget</b>, uppifrån och ner. Kryssa i rutan när steget är gjort. Hoppa inte över något.</li>
+        <li>Du lagar alla fel själv. Du behöver inte läraren för något av dem.</li>
+      </ol>
+    </div>
+
+    <h2>Startsekvensen</h2>
+    <p>Så startar du maskinen. Korten säger "kör startsekvensen" när du ska göra det här.</p>
+    <ol>
+      <li><b>Logga in</b> på HMI:n (knappen Logga in, uppe till vänster i bilden).</li>
+      <li>Tryck <b>Styrknappar</b> och sedan <b>MASKIN TILL</b>.</li>
+      <li>Tryck <b>ÅTERSTÄLLNING SÄKERHET</b> på manöverpanelen (blinkar blått).</li>
+      <li>Tryck <b>ÅTERSTÄLLNING LARM</b> (blinkar rött).</li>
+      <li>Tryck <b>TILL UTGÅNGSLÄGE</b>. Vänta tills den vita lampan slutar blinka och lyser fast.</li>
+      <li>Tryck <b>START CYKEL</b> när den blinkar grönt.</li>
+      <li>HMI-bilden <b>Översikt cell</b>: tryck på den blå <b>högra pilen</b> under Val av flöde.</li>
+    </ol>
+    <p><b>Maskinen fungerar när tre moduler får grön bock.</b></p>
+
+    <h2>Det här behöver du hitta i simulatorn</h2>
+    <table class="var">
+      <tr><td>Bevakningstabellen</td><td>Listan med alla signaler. Kolumnen <b>Värde</b> visar om signalen är 0 eller 1, och vilket steg en sekvens står i.</td></tr>
+      <tr><td>Editorn</td><td>Rutan med programmet. <b>Radnumren</b> står till vänster. <b>Ctrl+F</b> söker i programmet.</td></tr>
+      <tr><td>Ladda ner till PLC</td><td>Knappen vid editorn. Tryck på den efter <b>varje</b> ändring i programmet. Annars kör PLC:n det gamla programmet.</td></tr>
+      <tr><td>🔧 Felanmälan</td><td>Knappen högst upp till höger. Den använder du när något i <b>maskinen</b> är trasigt. Du väljer komponent och vad som är fel, och underhåll lagar den.</td></tr>
+      <tr><td>Återställ banan</td><td>Knappen ställer tillbaka tre tomma paletter i början av banan. Använd den om paletterna har kört fast.</td></tr>
+      <tr><td>IO-listan</td><td>Pappret (eller fliken) där du slår upp vad en tagg är och vilken adress den har.</td></tr>
+    </table>
+
+    <div class="box warn">
+      <h3>Två sorters fel</h3>
+      <p><b>Programfel:</b> en rad i programmet är fel. Du rättar raden i editorn och trycker <b>Ladda ner till PLC</b>.</p>
+      <p><b>Maskinfel:</b> något i maskinen är trasigt, och programmet är rätt. Du gör en <b>Felanmälan</b>. Väljer du rätt komponent och rätt fel lagas den. Väljer du fel svarar underhåll att de inte hittade något, och då får du titta en gång till.</p>
+    </div>
+
+    <!-- ============================================================ -->
+    <h2 class="pb">Vilket fel har du?</h2>
+    <p>Kör startsekvensen. Leta upp raden som stämmer med det du ser, och gå till det kortet.</p>
+    <table class="hitta">
+      <tr><th>Det här ser du</th><th>Sort</th><th>Gå till</th></tr>
+      <tr><td>Larm om <b>frekvensomriktaren</b> direkt efter MASKIN TILL. Larmet går inte att ta bort.</td><td>Maskin</td><td>Fel 1</td></tr>
+      <tr><td>Larm <b>"Timeout: +TRP1-BG10322 ser ingenting"</b> efter 5 sekunder.</td><td>Maskin</td><td>Fel 2</td></tr>
+      <tr><td>Inga larm, men <b>TILL UTGÅNGSLÄGE gör ingenting</b>. Den vita lampan blinkar inte ens.</td><td>Program</td><td>Fel 3</td></tr>
+      <tr><td>Den <b>vita lampan blinkar för alltid</b> efter TILL UTGÅNGSLÄGE.</td><td>Program</td><td>Fel 4</td></tr>
+      <tr><td>Paletten står vid <b>Montering 1</b>. Den <b>lyfts inte</b>.</td><td>Program</td><td>Fel 5</td></tr>
+      <tr><td>Paletten <b>lyfts</b> vid Montering 1, men <b>Robot 2 rör sig inte</b>.</td><td>Program</td><td>Fel 6</td></tr>
+      <tr><td>Paletten <b>fastnar vid limningen</b> (Simulering 2). <b>Inget larm.</b></td><td>Program</td><td>Fel 7</td></tr>
+      <tr><td>Larm <b>"Beläggningsfel: +TRP1-BG10430"</b> efter 5 sekunder.</td><td>Maskin</td><td>Fel 8</td></tr>
+      <tr><td>Allt går och modulerna får grön bock, men den <b>röda laserlampan tänds aldrig</b>.</td><td>Program</td><td>Fel 9</td></tr>
+      <tr><td>Modulerna får <b>rött kryss</b>. Bara <b>7 celler</b> och inga busbars.</td><td>Program</td><td>Fel 10</td></tr>
+      <tr><td>Modulerna är kompletta, men får <b>varken grön bock eller rött kryss</b>.</td><td>Program</td><td>Fel 11</td></tr>
+    </table>
+    <p class="muted">Stämmer ingen rad? Läs larmraden överst i HMI:n och titta på HMI-bilden <b>Startvillkor</b> (gult = väntar). Läs sedan tabellen en gång till.</p>
+
+    <!-- ============================================================ -->
+    <h2 class="pb">Maskinfel: du lagar med Felanmälan</h2>
+
+    <div class="fault maskin">
+      <h3>Fel 1 · Frekvensomriktaren har fel <span class="lvl">Maskin</span></h3>
+      <p class="ser"><b>Du ser:</b> larmet "Frekvensomriktaren +TRP1-TA21000 har fel" direkt efter MASKIN TILL. Bandet går inte.</p>
+      <ol class="steg">
+        <li class="del">Hitta felet</li>
+        <li>Tryck <b>ÅTERSTÄLLNING LARM</b>. Larmet ligger kvar. Det betyder att orsaken finns kvar.</li>
+        <li>Leta upp <code>"+TRP1-TA21000 Fel"</code> i bevakningstabellen. Adressen är <code>%I2100.1</code>.</li>
+        <li>Läs värdet. Det är <b>1</b>. Omriktaren säger själv att den har fel.</li>
+        <li>Slutsats: felet sitter i maskinen. Det går inte att laga i programmet.</li>
+        <li class="del">Laga felet</li>
+        <li>Tryck på <b>🔧 Felanmälan</b> högst upp till höger.</li>
+        <li>Vid <b>1. Vilken komponent?</b> väljer du <b>+TRP1-TA21000 Frekvensomriktare</b> (överst i listan, under Motor).</li>
+        <li>Vid <b>2. Vad är fel?</b> väljer du <b>Frekvensomriktaren har fel (motorn går inte)</b>.</li>
+        <li>Tryck <b>Skicka felanmälan</b>. En grön ruta svarar att underhåll har åtgärdat felet.</li>
+        <li>Stäng rutan med ✕.</li>
+        <li>Tryck <b>ÅTERSTÄLLNING LARM</b>. Nu försvinner larmet.</li>
+        <li>Tryck <b>TILL UTGÅNGSLÄGE</b> och vänta på fast vitt ljus.</li>
+        <li>Tryck <b>START CYKEL</b> och sedan den blå högra pilen.</li>
+      </ol>
+      <p class="klart">Klart när larmet är borta och tre moduler får grön bock.</p>
+    </div>
+
+    <div class="fault maskin">
+      <h3>Fel 2 · Givaren BG10322 är trasig <span class="lvl">Maskin</span></h3>
+      <p class="ser"><b>Du ser:</b> larmet "Timeout: +TRP1-BG10322 ser ingenting, fast det står något där" 5 sekunder efter MASKIN TILL.</p>
+      <ol class="steg">
+        <li class="del">Hitta felet</li>
+        <li>Leta upp <code>+TRP1-BG10322</code> i IO-listan. Den sitter vid <b>Inmatning 1 stopp 2</b> och har adressen <code>%I1032.2</code>.</li>
+        <li>Titta på ritningen av banan. <b>Det står en palett</b> vid Inmatning 1 stopp 2.</li>
+        <li>Leta upp <code>%I1032.2</code> i bevakningstabellen. Värdet är <b>0</b>.</li>
+        <li>Slutsats: paletten står där, men givaren ser den inte. Givaren är trasig.</li>
+        <li class="del">Laga felet</li>
+        <li>Tryck på <b>🔧 Felanmälan</b> högst upp till höger.</li>
+        <li>Vid <b>1. Vilken komponent?</b> väljer du <b>+TRP1-BG10322 %I1032.2</b>.</li>
+        <li>Vid <b>2. Vad är fel?</b> väljer du <b>Givaren ser ingenting, fast det står något där (signalen är 0)</b>.</li>
+        <li>Tryck <b>Skicka felanmälan</b>. En grön ruta svarar att underhåll har bytt givaren.</li>
+        <li>Stäng rutan med ✕.</li>
+        <li>Tryck <b>ÅTERSTÄLLNING LARM</b>. Nu försvinner larmet.</li>
+        <li>Tryck <b>TILL UTGÅNGSLÄGE</b> och vänta på fast vitt ljus.</li>
+        <li>Tryck <b>START CYKEL</b> och sedan den blå högra pilen.</li>
+      </ol>
+      <p class="klart">Klart när larmet är borta och tre moduler får grön bock.</p>
+    </div>
+
+    <div class="fault maskin">
+      <h3>Fel 8 · Något ligger framför givaren BG10430 <span class="lvl">Maskin</span></h3>
+      <p class="ser"><b>Du ser:</b> larmet "Beläggningsfel: +TRP1-BG10430 ser något, men det står inget där" 5 sekunder efter MASKIN TILL.</p>
+      <ol class="steg">
+        <li class="del">Hitta felet</li>
+        <li>Leta upp <code>+TRP1-BG10430</code> i IO-listan. Den sitter vid <b>Simulering 2 limning</b>, efter stoppet, och har adressen <code>%I1043.0</code>.</li>
+        <li>Titta på ritningen av banan. <b>Det står ingen palett</b> där.</li>
+        <li>Leta upp <code>%I1043.0</code> i bevakningstabellen. Värdet är <b>1</b> ändå.</li>
+        <li>Slutsats: givaren ser något som inte är en palett. Något ligger framför den.</li>
+        <li class="del">Laga felet</li>
+        <li>Tryck på <b>🔧 Felanmälan</b> högst upp till höger.</li>
+        <li>Vid <b>1. Vilken komponent?</b> väljer du <b>+TRP1-BG10430 %I1043.0</b>.</li>
+        <li>Vid <b>2. Vad är fel?</b> väljer du <b>Givaren ser något, fast det inte står något där (signalen är 1)</b>.</li>
+        <li>Tryck <b>Skicka felanmälan</b>. En grön ruta svarar att underhåll har tagit bort föremålet.</li>
+        <li>Stäng rutan med ✕.</li>
+        <li>Tryck <b>ÅTERSTÄLLNING LARM</b>. Nu försvinner larmet.</li>
+        <li>Tryck <b>TILL UTGÅNGSLÄGE</b> och vänta på fast vitt ljus.</li>
+        <li>Tryck <b>START CYKEL</b> och sedan den blå högra pilen.</li>
+      </ol>
+      <p class="klart">Klart när larmet är borta och tre moduler får grön bock.</p>
+    </div>
+
+    <div class="box warn">
+      <p><b>Fick du en gul ruta som säger att underhåll inte hittade något fel?</b> Då har du valt fel komponent eller fel sorts fel. Läs larmet en gång till och jämför taggen bokstav för bokstav. Försök sedan igen.</p>
+    </div>
+
+    <!-- ============================================================ -->
+    <h2 class="pb">Programfel: du rättar raden</h2>
+    <p>Korten visar raden som den ser ut med felet (röd kant) och som den ska se ut (grön kant). Ändra bara det som är <b>markerat</b>. Allt annat på raden ska vara kvar. Tre punkter (…) betyder att raden är längre än vad som visas här.</p>
+
+    <div class="fault">
+      <h3>Fel 3 · Nödstoppet har fått ett NOT <span class="lvl">Program · rad 92</span></h3>
+      <p class="ser"><b>Du ser:</b> inga larm, men TILL UTGÅNGSLÄGE gör ingenting. START CYKEL blinkar aldrig.</p>
+      <ol class="steg">
+        <li class="del">Hitta felet</li>
+        <li>Leta upp <code>redo</code> i bevakningstabellen. Värdet är <b>0</b>. Maskinen tror att den inte är redo.</li>
+        <li>Leta upp nödstoppet <code>"+UC101-SG8200"</code>, <code>%I820.0</code>. Värdet är <b>1</b>. Nödstoppet är alltså utdraget och OK.</li>
+        <li>Gå till <b>rad 92</b> i editorn. Raden börjar med <code>redo :=</code>.</li>
+        <li>Där står <code>NOT</code> framför nödstoppet. Då blir <code>redo</code> 0 när nödstoppet är OK, och det är fel.</li>
+        <li class="del">Rätta</li>
+        <li>Ta bort det <b>första</b> <code>NOT</code> på rad 92. Låt det andra <code>NOT</code> stå kvar.
+          <p class="etikett fel">Med felet:</p>
+          <pre class="fore">redo := <b>NOT</b> "+UC101-SG8200" AND NOT "+UC1-QA6250 Återkoppling" AND …</pre>
+          <p class="etikett ratt">Ska vara:</p>
+          <pre class="efter">redo := "+UC101-SG8200" AND NOT "+UC1-QA6250 Återkoppling" AND …</pre></li>
+        <li>Tryck <b>Ladda ner till PLC</b>.</li>
+        <li>Kör startsekvensen från steg 2 (MASKIN TILL).</li>
+      </ol>
+      <p class="klart">Klart när den vita lampan lyser fast och tre moduler får grön bock.</p>
+    </div>
+
+    <div class="fault">
+      <h3>Fel 4 · Motorn "Igång" saknar NOT <span class="lvl">Program · rad 98</span></h3>
+      <p class="ser"><b>Du ser:</b> efter TILL UTGÅNGSLÄGE blinkar den vita lampan för alltid. Den lyser aldrig fast.</p>
+      <ol class="steg">
+        <li class="del">Hitta felet</li>
+        <li>Leta upp <code>hemkor</code> och <code>iHem</code> i bevakningstabellen. <code>hemkor</code> är <b>1</b> och <code>iHem</code> är <b>0</b>. Maskinen försöker gå till utgångsläge men kommer aldrig fram.</li>
+        <li>Gå till <b>rad 97–98</b> i editorn. Raden börjar med <code>iHem :=</code>. Alla villkor där måste vara uppfyllda.</li>
+        <li>Leta upp <code>"+TRP1-TA21000 Igång"</code>, <code>%I2100.0</code>, i bevakningstabellen. Värdet är <b>0</b>. Bandet står still.</li>
+        <li>I utgångsläget <b>ska</b> bandet stå still. Programmet ska alltså kräva att motorn <b>inte</b> är igång. Det saknas ett <code>NOT</code>.</li>
+        <li class="del">Rätta</li>
+        <li>Skriv <code>NOT</code> och ett mellanslag framför <code>"+TRP1-TA21000 Igång"</code> i slutet av rad 98.
+          <p class="etikett fel">Med felet:</p>
+          <pre class="fore">… AND "+ROB3 Hemma" AND "+TRP1-TA21000 Igång";</pre>
+          <p class="etikett ratt">Ska vara:</p>
+          <pre class="efter">… AND "+ROB3 Hemma" AND <b>NOT</b> "+TRP1-TA21000 Igång";</pre></li>
+        <li>Tryck <b>Ladda ner till PLC</b>.</li>
+        <li>Kör startsekvensen från steg 2 (MASKIN TILL).</li>
+      </ol>
+      <p class="klart">Klart när den vita lampan lyser fast och tre moduler får grön bock.</p>
+    </div>
+
+    <div class="fault">
+      <h3>Fel 5 · Montering 1: upp och ner har bytt plats <span class="lvl">Program · rad 354–355</span></h3>
+      <p class="ser"><b>Du ser:</b> första paletten står vid Montering 1 stopp 2. Den lyfts inte och Robot 2 väntar. Inget larm.</p>
+      <ol class="steg">
+        <li class="del">Hitta felet</li>
+        <li>Leta upp <code>sMon1</code> i bevakningstabellen. Värdet är <b>10</b>. I steg 10 ska paletten lyftas.</li>
+        <li>Steget väntar på givaren "uppe": <code>"+TRP1-BG10433"</code>, <code>%I1043.3</code>. Värdet är <b>0</b>. Paletten är inte uppe.</li>
+        <li>Leta upp ventilen <code>"+TRP1-MB10210"</code>, <code>%Q1021.0</code>. Värdet är <b>1</b>. Den ventilen får alltså signal.</li>
+        <li>Slå upp <code>MB10210</code> i IO-listan. Det är ventilen för <b>ner</b> (INDEXERING FRÅN). Programmet drar neråt när det ska lyfta.</li>
+        <li>Gå till <b>rad 354–355</b> i editorn. Kommentaren på rad 354 säger "upp", men taggen är ventilen för ner.</li>
+        <li class="del">Rätta</li>
+        <li>Rad 354: ändra <code>MB10210</code> till <code>MB1021<b>1</b></code>.</li>
+        <li>Rad 355: ändra <code>MB10211</code> till <code>MB1021<b>0</b></code>.
+          <p class="etikett fel">Med felet:</p>
+          <pre class="fore">"+TRP1-MB102<b>10</b>" := sMon1 = 10 OR sMon1B = 10;   // Montering 1 upp
+"+TRP1-MB102<b>11</b>" := sMon1 = 30 OR sMon1B = 30 OR hemkor;   // Montering 1 ner</pre>
+          <p class="etikett ratt">Ska vara:</p>
+          <pre class="efter">"+TRP1-MB102<b>11</b>" := sMon1 = 10 OR sMon1B = 10;   // Montering 1 upp
+"+TRP1-MB102<b>10</b>" := sMon1 = 30 OR sMon1B = 30 OR hemkor;   // Montering 1 ner</pre></li>
+        <li>Tryck <b>Ladda ner till PLC</b>.</li>
+        <li>Tryck <b>Återställ banan</b>.</li>
+        <li>Kör startsekvensen från steg 2 (MASKIN TILL).</li>
+      </ol>
+      <p class="klart">Klart när paletten lyfts vid Montering 1 och tre moduler får grön bock.</p>
+    </div>
+
+    <div class="fault">
+      <h3>Fel 6 · Robot 2 får aldrig lov att köra <span class="lvl">Program · rad 370</span></h3>
+      <p class="ser"><b>Du ser:</b> paletten lyfts vid Montering 1, men Robot 2 rör sig inte. Inga celler sätts i. Inget larm.</p>
+      <ol class="steg">
+        <li class="del">Hitta felet</li>
+        <li>Leta upp <code>sMon1</code> i bevakningstabellen. Värdet är <b>20</b>. Steget väntar på att Robot 2 ska bli klar.</li>
+        <li>En robot får bara arbeta när PLC:n ger den signalen "Kör". Leta upp <code>"+ROB2 Kör"</code>, <code>%Q3000.1</code>. Värdet är <b>0</b>.</li>
+        <li>Klicka i editorn, tryck <b>Ctrl+F</b> och sök efter <code>ROB2 Kör</code>. Det finns ingen rad som sätter den signalen.</li>
+        <li>Gå till <b>rad 370–371</b>. Där står <code>"+ROB3 Kör"</code> två gånger. Den första ska vara Robot 2.</li>
+        <li class="del">Rätta</li>
+        <li>Rad 370: ändra <code>ROB3</code> till <code>ROB<b>2</b></code>. Rör inte rad 371.
+          <p class="etikett fel">Med felet:</p>
+          <pre class="fore">"+ROB<b>3</b> Kör" := kor;
+"+ROB3 Kör" := kor;</pre>
+          <p class="etikett ratt">Ska vara:</p>
+          <pre class="efter">"+ROB<b>2</b> Kör" := kor;
+"+ROB3 Kör" := kor;</pre></li>
+        <li>Tryck <b>Ladda ner till PLC</b>.</li>
+        <li>Tryck <b>Återställ banan</b>.</li>
+        <li>Kör startsekvensen från steg 2 (MASKIN TILL).</li>
+      </ol>
+      <p class="klart">Klart när Robot 2 sätter i celler och tre moduler får grön bock.</p>
+    </div>
+
+    <div class="fault">
+      <h3>Fel 7 · Limningen väntar på fel givare <span class="lvl">Program · rad 201</span></h3>
+      <p class="ser"><b>Du ser:</b> första paletten fastnar vid Simulering 2 limning. Nästa palett köar bakom. <b>Inget larm.</b></p>
+      <ol class="steg">
+        <li class="del">Hitta felet</li>
+        <li>Leta upp <code>sLim</code> i bevakningstabellen. Värdet är <b>0</b>, fast paletten är framme.</li>
+        <li>Leta upp givaren vid limningen: <code>"+TRP1-BG10420"</code>, <code>%I1042.0</code>. Värdet är <b>1</b>. Givaren ser paletten, så maskinen är hel.</li>
+        <li>Gå till <b>rad 201</b> i editorn. Raden börjar med <code>0:  IF</code>. Steget väntar på <code>"+TRP1-BG10421"</code>.</li>
+        <li>Slå upp <code>BG10421</code> i IO-listan. Den sitter vid <b>Montering 1 stopp 1</b>, alltså på fel ställe.</li>
+        <li class="del">Rätta</li>
+        <li>Rad 201: ändra <code>BG10421</code> till <code>BG1042<b>0</b></code>.
+          <p class="etikett fel">Med felet:</p>
+          <pre class="fore">0:  IF "+TRP1-BG1042<b>1</b>" AND NOT "+TRP1-BG10430" AND …</pre>
+          <p class="etikett ratt">Ska vara:</p>
+          <pre class="efter">0:  IF "+TRP1-BG1042<b>0</b>" AND NOT "+TRP1-BG10430" AND …</pre></li>
+        <li>Tryck <b>Ladda ner till PLC</b>.</li>
+        <li>Tryck <b>Återställ banan</b>.</li>
+        <li>Kör startsekvensen från steg 2 (MASKIN TILL).</li>
+      </ol>
+      <p class="klart">Klart när paletten åker vidare från limningen och tre moduler får grön bock.</p>
+    </div>
+
+    <div class="fault">
+      <h3>Fel 9 · Laserlampan har fel adress <span class="lvl">Program · rad 287</span></h3>
+      <p class="ser"><b>Du ser:</b> allt går och modulerna får grön bock. Men den röda laserlampan vid Simulering 1 tänds aldrig, och botten i modullådan blir inte svartgrå.</p>
+      <ol class="steg">
+        <li class="del">Hitta felet</li>
+        <li>Titta på Simulering 1 när en palett åker förbi. Lampan är släckt.</li>
+        <li>Öppna HMI-bilden <b>Givarlayout Transportör 2</b>. Där lyser <b>plasmalampan</b> varje gång en palett passerar lasern. Fel lampa tänds.</li>
+        <li>Laserlampan tänds av <code>"+UC1-KF10"</code>, <code>%Q1.0</code>. Leta upp den i bevakningstabellen. Värdet är alltid <b>0</b>.</li>
+        <li>Gå till <b>rad 287</b> i editorn. Programmet skriver till <code>"+UC1-KF12"</code>.</li>
+        <li>Slå upp <code>KF12</code> i IO-listan. Det är <b>Simulering 5 plasma</b>. Taggen är fel.</li>
+        <li class="del">Rätta</li>
+        <li>Rad 287: ändra <code>KF12</code> till <code>KF1<b>0</b></code>.
+          <p class="etikett fel">Med felet:</p>
+          <pre class="fore">"+UC1-KF1<b>2</b>" := tLaser.Q;</pre>
+          <p class="etikett ratt">Ska vara:</p>
+          <pre class="efter">"+UC1-KF1<b>0</b>" := tLaser.Q;</pre></li>
+        <li>Tryck <b>Ladda ner till PLC</b>.</li>
+        <li>Tryck <b>Återställ banan</b>.</li>
+        <li>Kör startsekvensen från steg 2 (MASKIN TILL).</li>
+      </ol>
+      <p class="klart">Klart när den röda laserlampan tänds vid Simulering 1 och botten i lådan blir svartgrå.</p>
+    </div>
+
+    <div class="fault">
+      <h3>Fel 10 · Cell nummer 8 kontrolleras aldrig <span class="lvl">Program · rad 216</span></h3>
+      <p class="ser"><b>Du ser:</b> paletten lämnar Montering 1 med bara 7 celler. Robot 3 lägger inga busbars. Alla moduler får rött kryss.</p>
+      <ol class="steg">
+        <li class="del">Hitta felet</li>
+        <li>Öppna HMI-bilden <b>Givarlayout Montering 1</b>. Räkna de gröna lamporna när paletten släpps. Det är <b>7</b>, inte 8.</li>
+        <li>Paletten får åka när <code>allaCeller</code> är 1. Den blir 1 för tidigt.</li>
+        <li>Gå till <b>rad 215–216</b> i editorn. Raden börjar med <code>allaCeller :=</code>. Där räknas givarna för de åtta cellerna upp, <code>BG12100</code> till <code>BG12800</code>.</li>
+        <li>Läs dem en och en. <code>BG12700</code> står <b>två gånger</b> i slutet av rad 216, och <code>BG12800</code> saknas.</li>
+        <li class="del">Rätta</li>
+        <li>Rad 216: ändra den <b>sista</b> <code>BG12700</code> till <code>BG12<b>8</b>00</code>.
+          <p class="etikett fel">Med felet:</p>
+          <pre class="fore">… AND "+MNT1-BG12600" AND "+MNT1-BG12700" AND "+MNT1-BG12<b>7</b>00";</pre>
+          <p class="etikett ratt">Ska vara:</p>
+          <pre class="efter">… AND "+MNT1-BG12600" AND "+MNT1-BG12700" AND "+MNT1-BG12<b>8</b>00";</pre></li>
+        <li>Tryck <b>Ladda ner till PLC</b>.</li>
+        <li>Tryck <b>Återställ banan</b>.</li>
+        <li>Kör startsekvensen från steg 2 (MASKIN TILL).</li>
+      </ol>
+      <p class="klart">Klart när modulerna har 8 celler och busbars och får grön bock.</p>
+    </div>
+
+    <div class="fault">
+      <h3>Fel 11 · Kontrollen släpper paletten för tidigt <span class="lvl">Program · rad 264</span></h3>
+      <p class="ser"><b>Du ser:</b> modulerna är kompletta, med 8 celler och busbars, men de får varken grön bock eller rött kryss.</p>
+      <ol class="steg">
+        <li class="del">Hitta felet</li>
+        <li>Sätt <b>Simulering</b> högst upp på <b>0,25×</b> och titta på <b>Simulering 3 kontroll</b>. Paletten stannar knappt vid stoppet.</li>
+        <li>Kameran (vision) behöver att paletten står still i <b>1 sekund</b> för att hinna kontrollera modulen.</li>
+        <li>Tiden styrs av timern <code>tKtrl</code>. Gå till <b>rad 264</b> i editorn.</li>
+        <li>Där står <code>T#150ms</code>. Det är 0,15 sekunder, alltså för kort. Det ska vara 1500 ms.</li>
+        <li class="del">Rätta</li>
+        <li>Rad 264: ändra <code>T#150ms</code> till <code>T#<b>1500</b>ms</code>.
+          <p class="etikett fel">Med felet:</p>
+          <pre class="fore">tKtrl(IN := sKtrl = 10 AND kor, PT := T#<b>150</b>ms);</pre>
+          <p class="etikett ratt">Ska vara:</p>
+          <pre class="efter">tKtrl(IN := sKtrl = 10 AND kor, PT := T#<b>1500</b>ms);</pre></li>
+        <li>Tryck <b>Ladda ner till PLC</b>.</li>
+        <li>Sätt tillbaka <b>Simulering</b> på <b>1×</b> och tryck <b>Återställ banan</b>.</li>
+        <li>Kör startsekvensen från steg 2 (MASKIN TILL).</li>
+      </ol>
+      <p class="klart">Klart när paletten står still vid kontrollen och tre moduler får grön bock.</p>
+    </div>
+
+    <div class="box info">
+      <h3>När felet är lagat</h3>
+      <ul class="check">
+        <li>Tre moduler har fått grön bock.</li>
+        <li>Felrapporten i övningshäftet är ifylld: symptom, orsak, program eller maskin, och raden före och efter.</li>
+        <li>Du kan förklara <b>varför</b> det blev fel, inte bara vad du ändrade.</li>
+      </ul>
+    </div>
+  </div>
+</body>
+</html>

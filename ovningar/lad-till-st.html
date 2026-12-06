@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hitta felet i LAD, rätta det i ST</title>
+  <link rel="stylesheet" href="hafte.css">
+  <style>
+    /* Laddern ritas som i simulatorn: grön och tjock = kontakten leder. */
+    .rung { display: block; width: 100%; max-width: 640px; height: auto; margin: 2px 0 8px; }
+    .rung line, .rung path { stroke: var(--ink); stroke-width: 1.6; fill: none; }
+    .rung .on line, .rung .on path { stroke: var(--ok); stroke-width: 3.2; }
+    .rung text { font: 12px Consolas, "Cascadia Mono", monospace; fill: var(--ink); }
+    .rung text.note { font: 600 11.5px "Segoe UI", system-ui, sans-serif; }
+    .rung text.bad { fill: var(--stop); }
+    .rung text.good { fill: var(--ok); }
+    .rung rect.mark { fill: none; stroke: var(--stop); stroke-width: 1.6; stroke-dasharray: 5 3; }
+    .cap { font-weight: 600; margin: 10px 0 0; }
+    .two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+    .two pre { margin-bottom: 6px; }
+    @media (max-width: 560px) { .two { grid-template-columns: 1fr; } }
+    pre b.bad { color: var(--stop); }
+    pre b.good { color: var(--ok); }
+    td.sym { font-family: Consolas, "Cascadia Mono", monospace; white-space: nowrap; }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <a href="../start.html">⌂ Start</a>
+    <button onclick="print()">Skriv ut</button>
+  </div>
+  <div class="page">
+
+    <h1>Hitta felet i LAD, rätta det i ST</h1>
+    <p class="sub">Lathund till felsökningen · Transportör 1, +TRP1</p>
+
+    <p>I simulatorn kan du <b>titta</b> på programmet som ladder (LAD), men du kan bara <b>ändra</b> det i Structured Text (ST). LAD-bilden ritas från ST-koden. Därför letar du i LAD och rättar i ST.</p>
+
+    <h2>Så hänger LAD och ST ihop</h2>
+    <table>
+      <tr><th>I LAD ser du</th><th>Det heter</th><th>I ST står det</th></tr>
+      <tr><td class="sym">─┤ ├─</td><td>Slutande kontakt: leder när signalen är 1</td><td><code>"+TRP1-BG10321"</code></td></tr>
+      <tr><td class="sym">─┤/├─</td><td>Brytande kontakt: leder när signalen är 0</td><td><code>NOT "+TRP1-BG10331"</code></td></tr>
+      <tr><td>Kontakter efter varandra</td><td>Seriekoppling: alla måste leda</td><td><code>AND</code></td></tr>
+      <tr><td>Kontakter bredvid varandra</td><td>Parallellkoppling: det räcker att en leder</td><td><code>OR</code></td></tr>
+      <tr><td class="sym">─( )─</td><td>Spole: utgången som styrs</td><td><code>"+TRP1-MB10200" :=</code></td></tr>
+    </table>
+    <p>Namnet ovanför kontakten är samma namn som står i ST-raden. Adressen hör till namnet: byter du namn i ST, byter du adress. Håll musen över ett namn, så visas adressen och texten från schemat.</p>
+
+    <h2>Gör så här</h2>
+    <ol>
+      <li><b>Titta i LAD medan PLC:n kör.</b> Tryck på <b>LAD</b> ovanför editorn. En grön kontakt leder. En grön spole betyder att utgången är 1.</li>
+      <li><b>Börja vid spolen som inte lyser</b> och gå bakåt, åt vänster. En kontakt som inte är grön stoppar signalen.</li>
+      <li><b>Fråga dig vad den signalen borde vara just nu.</b> Titta på maskinen och i IO-listan. Är det fel sorts kontakt, eller fel namn?</li>
+      <li><b>Växla till ST</b> och leta upp raden med samma namn till vänster om <code>:=</code>.</li>
+      <li><b>Ändra raden.</b> Fel sorts kontakt: lägg till eller ta bort <code>NOT</code>. Fel adress: skriv rätt namn.</li>
+      <li><b>Tryck Ladda ner till PLC</b> (Ctrl+Enter). Annars finns ändringen bara i editorn.</li>
+      <li><b>Kontrollera i LAD</b> att kontakten har ändrats och att spolen lyser när den ska.</li>
+    </ol>
+
+    <div class="box info">
+      <h3>Kom ihåg</h3>
+      <ul>
+        <li>Skriv namnet precis som i IO-listan, med citattecken: <code>"+TRP1-BG10321"</code>.</li>
+        <li>Ändra en sak i taget och prova. Då vet du vad som hjälpte.</li>
+        <li>Lyser alla kontakter gröna och spolen lyser, men ingenting händer på maskinen? Då sitter felet inte i programmet. Gör en felanmälan med knappen 🔧 Felanmälan: välj komponenten och vad som är fel.</li>
+      </ul>
+    </div>
+
+    <h2 class="pb">Exempel 1 · Fel sorts kontakt</h2>
+    <p>Stopp 1 ska gå ner när en palett är framme (<code>BG10321</code> = 1) och ännu inte har passerat (<code>BG10331</code> = 0). <b>Symptom:</b> paletten står framme vid stoppet, men stoppet går aldrig ner.</p>
+
+    <p class="cap">LAD före: spolen lyser inte</p>
+    <svg class="rung" data-rung='[["+TRP1-BG10321",0,1],["+TRP1-BG10331",0,0,"bad","slutande: fel"],["kor",0,1]]' data-coil="+TRP1-MB10200"></svg>
+    <p>Kontakten som inte är grön är <code>BG10331</code>. Givaren är 0, för paletten har inte passerat. En slutande kontakt leder inte då. Här ska det vara en <b>brytande</b> kontakt.</p>
+
+    <div class="two">
+      <div><p class="cap">ST före</p>
+<pre>"+TRP1-MB10200" := "+TRP1-BG10321"
+    AND "+TRP1-BG10331" AND kor;</pre></div>
+      <div><p class="cap">ST efter</p>
+<pre>"+TRP1-MB10200" := "+TRP1-BG10321"
+    AND <b class="good">NOT</b> "+TRP1-BG10331" AND kor;</pre></div>
+    </div>
+
+    <p class="cap">LAD efter nedladdning: kontakten har fått ett snedstreck och spolen lyser</p>
+    <svg class="rung" data-rung='[["+TRP1-BG10321",0,1],["+TRP1-BG10331",1,1,"good","brytande: rätt"],["kor",0,1]]' data-coil="+TRP1-MB10200"></svg>
+
+    <h2>Exempel 2 · Fel adress</h2>
+    <p>Samma nätverk, men nu står fel givare i programmet. <b>Symptom:</b> detsamma, paletten står framme vid stopp 1 och stoppet går aldrig ner.</p>
+
+    <p class="cap">LAD före: spolen lyser inte</p>
+    <svg class="rung" data-rung='[["+TRP1-BG10322",0,0,"bad","fel givare"],["+TRP1-BG10331",1,1],["kor",0,1]]' data-coil="+TRP1-MB10200"></svg>
+    <p>Kontakten som inte är grön är <code>BG10322</code>. IO-listan säger att <code>BG10322</code> (%I1032.2) sitter vid stopp <b>2</b>. Givaren vid stopp 1 heter <code>BG10321</code> (%I1032.1), och den är 1 på maskinen. Kontakten är av rätt sort, men den läser fel givare.</p>
+
+    <div class="two">
+      <div><p class="cap">ST före</p>
+<pre>"+TRP1-MB10200" := "+TRP1-<b class="bad">BG10322</b>"
+    AND NOT "+TRP1-BG10331" AND kor;</pre></div>
+      <div><p class="cap">ST efter</p>
+<pre>"+TRP1-MB10200" := "+TRP1-<b class="good">BG10321</b>"
+    AND NOT "+TRP1-BG10331" AND kor;</pre></div>
+    </div>
+    <p>Ladda ner till PLC och kontrollera i LAD att kontakten nu heter <code>BG10321</code> och att spolen lyser.</p>
+
+    <p class="muted">Raderna i exemplen är påhittade för den här lathunden. De är inte hämtade ur felen i uppgift 4.</p>
+
+  </div>
+
+  <script>
+    // Ritar ett nätverk i laddern från data-rung:
+    // [namn, brytande (0/1), leder (0/1), markering ("bad"/"good"), text under].
+    // Som i simulatorn: en kontakt är grön när den leder, spolen när alla leder.
+    (function () {
+      const NS = 'http://www.w3.org/2000/svg';
+      const el = (name, attrs, parent, text) => {
+        const e = document.createElementNS(NS, name);
+        for (const k in attrs) e.setAttribute(k, attrs[k]);
+        if (text) e.textContent = text;
+        parent.appendChild(e);
+        return e;
+      };
+      document.querySelectorAll('svg.rung').forEach((svg) => {
+        const contacts = JSON.parse(svg.dataset.rung);
+        const W = 640, H = 78, y = 40, x0 = 12, cw = 150;
+        svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+        svg.setAttribute('role', 'img');
+        el('line', { x1: x0, y1: 10, x2: x0, y2: H - 8 }, svg);          // vänster skena
+        let x = x0, live = true;
+        contacts.forEach(([name, nc, leads, mark, note]) => {
+          const c = x + cw / 2;
+          const g = el('g', { class: leads ? 'on' : '' }, svg);
+          el('line', { x1: x, y1: y, x2: c - 8, y2: y }, svg);
+          el('line', { x1: c - 8, y1: y - 12, x2: c - 8, y2: y + 12 }, g);
+          el('line', { x1: c + 8, y1: y - 12, x2: c + 8, y2: y + 12 }, g);
+          if (nc) el('line', { x1: c - 11, y1: y + 11, x2: c + 11, y2: y - 11 }, g);
+          el('text', { x: c, y: 18, 'text-anchor': 'middle' }, svg, name);
+          if (mark) {
+            if (mark === 'bad') el('rect', { class: 'mark', x: c - 22, y: y - 17, width: 44, height: 34, rx: 4 }, svg);
+            el('text', { class: 'note ' + mark, x: c, y: y + 32, 'text-anchor': 'middle' }, svg, note);
+          }
+          live = live && !!leads;
+          el('line', { x1: c + 8, y1: y, x2: x + cw, y2: y }, svg);
+          x += cw;
+        });
+        // Spolen
+        const c = W - 80;
+        el('line', { x1: x, y1: y, x2: c - 12, y2: y }, svg);
+        const g = el('g', { class: live ? 'on' : '' }, svg);
+        el('path', { d: `M ${c - 6} ${y - 12} Q ${c - 16} ${y} ${c - 6} ${y + 12}` }, g);
+        el('path', { d: `M ${c + 6} ${y - 12} Q ${c + 16} ${y} ${c + 6} ${y + 12}` }, g);
+        el('line', { x1: c + 12, y1: y, x2: W - 12, y2: y }, svg);
+        el('line', { x1: W - 12, y1: 10, x2: W - 12, y2: H - 8 }, svg);  // höger skena
+        el('text', { x: c, y: 18, 'text-anchor': 'middle' }, svg, svg.dataset.coil);
+        el('text', { class: 'note ' + (live ? 'good' : 'bad'), x: c, y: y + 32, 'text-anchor': 'middle' }, svg, live ? 'lyser' : 'lyser inte');
+      });
+    })();
+  </script>
+</body>
+</html>

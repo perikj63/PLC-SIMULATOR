@@ -1,0 +1,173 @@
+/* PLC-grunder: mörkblått som i utbildningsbilderna, stort nog för projektor. */
+:root {
+  --bg: #16293d;
+  --bg2: #1f3a56;
+  --card: #f4f6f8;
+  --ink: #1d2733;
+  --muted: #5d6a78;
+  --line: #c9d1d9;
+  --on: #22a447;
+  --live: #e2231a;        /* spänning på ledaren, som de röda ledarna i bilderna */
+  --mono: "Cascadia Mono", Consolas, "Courier New", monospace;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; color: var(--ink);
+  background: linear-gradient(135deg, var(--bg2), var(--bg) 60%);
+  min-height: 100vh;
+  font: 15px/1.45 "Segoe UI", system-ui, sans-serif;
+}
+
+/* ---- Toppfält ---- */
+.top { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; padding: 10px 16px; color: #fff; }
+.brand { display: flex; flex-direction: column; margin-right: auto; }
+.brand strong { font-size: 20px; }
+.brand span { color: #aab6c2; font-size: 13px; }
+.ctrl { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn {
+  font: inherit; padding: 6px 14px; border-radius: 6px; cursor: pointer; text-decoration: none;
+  background: #2c3a48; border: 1px solid #4a5b6c; color: #fff;
+}
+.btn:hover { background: #3a4b5c; }
+.msel { display: flex; align-items: center; gap: 6px; color: #fff; padding: 0 6px; border: 1px solid #4a5b6c; border-radius: 6px; background: #2c3a48; }
+.msel select { font: inherit; padding: 3px 4px; border-radius: 4px; }
+.btn[aria-pressed="true"] { background: #1f6fd0; border-color: #6aa8f0; }
+#btnRun[aria-pressed="false"] { background: #b8860b; border-color: #f0c040; }
+
+/* ---- Sida ---- */
+.layout { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(360px, 1fr); gap: 14px; padding: 0 14px 14px; align-items: start; }
+@media (max-width: 1300px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+.card { background: var(--card); border-radius: 10px; padding: 12px 14px; min-width: 0; box-shadow: 0 6px 20px #0005; }
+.scene-card { background: #0f2236; padding: 8px; }
+#scene { display: block; width: 100%; height: auto; user-select: none; }
+.hint { color: #c9d4de; margin: 6px 8px 2px; font-size: 14px; }
+.hint b { color: #fff; }
+
+/* ---- Flytande kod: fönster ovanpå scenen ---- */
+.win-bar { display: none; }
+.float .layout { grid-template-columns: minmax(0, 1fr); }
+.float #scene { width: auto; max-width: 100%; height: calc(100vh - 150px); min-height: 360px; margin: 0; }
+.float .scene-card { justify-self: start; max-width: 100%; }
+.float .code-card {
+  position: fixed; z-index: 50; top: 76px; right: 16px; width: 480px; height: calc(100vh - 100px);
+  min-width: 300px; min-height: 200px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px);
+  overflow: auto; resize: both; padding-top: 0; border: 2px solid #1f6fd0; box-shadow: 0 12px 40px #000a;
+}
+.float .win-bar {
+  display: flex; align-items: center; gap: 8px; position: sticky; top: 0; z-index: 2;
+  margin: 0 -14px 8px; padding: 6px 10px 6px 14px; background: #1f6fd0; color: #fff;
+  font-weight: 700; cursor: move; touch-action: none; user-select: none;
+}
+.win-bar span { margin-right: auto; }
+.win-btn { font: inherit; font-size: 13px; font-weight: normal; padding: 2px 10px; border-radius: 5px; border: 1px solid #fff8; background: #fff2; color: #fff; cursor: pointer; }
+.win-btn:hover { background: #fff4; }
+
+/* ---- Kod ---- */
+.prog-bar { display: flex; align-items: center; gap: 10px; }
+.prog-bar label { font-weight: 700; }
+.prog-bar select { font: inherit; font-size: 16px; padding: 4px 6px; flex: 1; min-width: 0; }
+.prog-text { margin: 8px 0 10px; }
+.tabs { display: flex; gap: 4px; border-bottom: 2px solid var(--line); }
+.tab { font: inherit; padding: 6px 14px; border: 1px solid var(--line); border-bottom: none; border-radius: 6px 6px 0 0; background: #e3e8ed; cursor: pointer; }
+.tab.active { background: #fff; font-weight: 700; position: relative; top: 2px; }
+.code { background: #fff; border: 1px solid var(--line); border-top: none; padding: 8px; overflow-x: auto; min-height: 120px; }
+.code svg { display: block; max-width: 100%; height: auto; }
+.lang-text { color: var(--muted); font-size: 13px; margin: 6px 0 12px; }
+h3 { margin: 6px 0; font-size: 15px; }
+
+/* LAD och FBD: grönt där signalen är 1, som i TIA Portal online. */
+.w { stroke: #8a96a3; stroke-width: 2.5; fill: none; }
+.w.on { stroke: var(--on); stroke-width: 4; }
+.rail { stroke: #1d2733; stroke-width: 4; }
+.ct { stroke: #1d2733; stroke-width: 3; fill: none; }
+.ct.on { stroke: var(--on); }
+.cbg { fill: #fff; }
+.cbg.on { fill: #dcf3e2; }
+.lbl { font: 700 13px "Segoe UI", sans-serif; fill: #1d2733; }
+.adr { font: 12px var(--mono); fill: #5d6a78; }
+.coil.on { fill: #dcf3e2; }
+.fbox { fill: #fff; stroke: #1d2733; stroke-width: 2; }
+.fbox.on { fill: #dcf3e2; stroke: var(--on); }
+.ftxt { font: 700 16px "Segoe UI", sans-serif; fill: #1d2733; }
+.neg { fill: #fff; stroke: #1d2733; stroke-width: 2; }
+.neg.on { stroke: var(--on); }
+.guess .w.out, .guess .coil, .guess .fbox.out { fill: #fff; stroke: #8a96a3; }
+.guess .tok.out { background: #e3e8ed; color: #1d2733; }
+
+/* ST */
+.st { font: 16px/1.9 var(--mono); white-space: pre; margin: 0; }
+.st .cm { color: #2e7d32; }
+.tok { border-radius: 4px; padding: 1px 4px; background: #e3e8ed; }
+.tok.on { background: #c6efd1; color: #0d5d24; font-weight: 700; }
+.kw { color: #0b4fa0; font-weight: 700; }
+.val { font-size: 12px; margin-left: 10px; padding: 1px 6px; border-radius: 8px; background: #e3e8ed; color: #5d6a78; }
+.val.on { background: var(--on); color: #fff; }
+.guess .val { visibility: hidden; }
+
+/* Tagglista */
+.tags { width: 100%; border-collapse: collapse; font-size: 13px; }
+.tags th, .tags td { text-align: left; padding: 3px 6px; border-bottom: 1px solid var(--line); }
+.tags td:nth-child(2) { font-family: var(--mono); }
+.bit { display: inline-block; min-width: 22px; text-align: center; border-radius: 4px; background: #e3e8ed; font-family: var(--mono); font-weight: 700; }
+.bit.on { background: var(--on); color: #fff; }
+.guess tr.out .bit { visibility: hidden; }
+
+/* ---- Scenen (SVG) ---- */
+.colhead { font: 700 15px "Segoe UI", sans-serif; fill: #c9d4de; letter-spacing: 0.06em; }
+.colsub { font: 12px "Segoe UI", sans-serif; fill: #8fa2b5; }
+.dev { cursor: pointer; }
+.dev:focus { outline: none; }
+.dev:focus-visible .devbg { stroke: #ffd23f; stroke-width: 3; }
+.devbg { fill: #24384d; stroke: #3d5670; stroke-width: 1.5; }
+.dev:hover .devbg { fill: #2b4560; }
+.nocursor { cursor: default; }
+.nocursor:hover .devbg { fill: #24384d; }
+.dname { font: 700 15px "Segoe UI", sans-serif; fill: #fff; }
+.dsub { font: 12px "Segoe UI", sans-serif; fill: #a9b8c7; }
+.dadr { font: 700 13px var(--mono); fill: #ffd23f; }
+
+.wire { fill: none; stroke: #5f7184; stroke-width: 3; stroke-linejoin: round; }
+.wire.on { stroke: var(--live); stroke-width: 4; stroke-dasharray: 10 8; animation: flow 0.6s linear infinite; }
+.wire.supply { stroke: var(--live); stroke-width: 3; }
+.wire.zero { stroke: #2f7ad8; stroke-width: 3; }
+@keyframes flow { to { stroke-dashoffset: -18; } }
+.railtxt { font: 700 13px var(--mono); }
+
+.plc { fill: #3b4a5a; stroke: #1b2632; stroke-width: 3; }
+.plcface { fill: #2e3b48; }
+.term { fill: #c9ced3; stroke: #6c7680; stroke-width: 1.5; }
+.term.on { fill: #ffb3ad; }
+.led { fill: #24303b; stroke: #0f1820; stroke-width: 1; }
+.led.on { fill: #3ad04f; filter: drop-shadow(0 0 5px #3ad04f); }
+.led.run { fill: #3ad04f; }
+.led.stop { fill: #f0a020; }
+.ltxt { font: 12px var(--mono); fill: #c9d4de; }
+.ptxt { font: 700 14px "Segoe UI", sans-serif; fill: #fff; }
+.psub { font: 11px "Segoe UI", sans-serif; fill: #a9b8c7; }
+.ph { fill: #34495e; stroke: #1b2632; stroke-width: 1; }
+.ph.active { fill: #1f6fd0; }
+.phtxt { font: 700 11px "Segoe UI", sans-serif; fill: #fff; }
+.pbit { fill: #24303b; stroke: #0f1820; }
+.pbit.on { fill: #22a447; }
+.pbtxt { font: 700 11px var(--mono); fill: #fff; }
+.guess .pbit.q.on { fill: #24303b; }
+
+/* Knappar */
+.mush { transition: transform 0.08s; }
+.pressed .mush { transform: translateY(5px); }
+/* Givare */
+.sled { fill: #5b3a00; }
+.sled.on { fill: #ffb000; filter: drop-shadow(0 0 5px #ffb000); }
+.field { fill: none; stroke: #7fd1ff; stroke-width: 2; opacity: 0; }
+.field.on { opacity: 1; animation: pulse 0.9s ease-out infinite; }
+@keyframes pulse { from { opacity: 1; } to { opacity: 0.2; } }
+.beam { stroke: #ff3b30; stroke-width: 3; stroke-dasharray: 6 5; animation: flow 0.5s linear infinite; }
+/* Lampor */
+.lamp { stroke: #0f1820; stroke-width: 2; }
+.glow { opacity: 0; transition: opacity 0.1s; }
+.glow.on { opacity: 1; }
+/* Gissa först */
+.guesscover { display: none; }
+.guess .guesscover { display: inline; cursor: pointer; }
+.gtxt { font: 700 22px "Segoe UI", sans-serif; fill: #fff; }
+.gq { font: 700 90px "Segoe UI", sans-serif; fill: #ffd23f; }

@@ -1,0 +1,93 @@
+/* Givare: bygger på grunder.css och larsidor.css. */
+.rubrik { color: #fff; margin: 10px 4px -4px; font-size: 22px; }
+
+/* Digital och analog bredvid varandra */
+.tva { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin: 10px 0; }
+.slag { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; border-top: 5px solid #1f6fd0; }
+.slag.ana { border-top-color: #e08a00; }
+.slag h3 { margin: 0 0 4px; font-size: 17px; }
+/* Signalen över tid, med skala: spänning eller ström till vänster, värdet i PLC:n till höger. */
+.sig { margin: 6px 0; background: #f4f6f8; border-radius: 6px; padding: 4px 6px; }
+.sig svg { display: block; width: 100%; height: auto; max-height: 130px; }
+.sig .ax { stroke: #5d6a78; stroke-width: 1.5; }
+.sig .hj { stroke: #c3ccd5; stroke-width: 1; stroke-dasharray: 4 4; }
+.sig .sk { font: 13px var(--mono); fill: #3a4552; }
+.sig .sk.bit { font-weight: 700; fill: #1d2733; }
+.sig .vag { fill: none; stroke-width: 3.5; stroke-linejoin: round; }
+.sig .vag.dig { stroke: #1f6fd0; }
+.sig .vag.ana { stroke: #e08a00; }
+
+/* Reglagen */
+.styr { display: grid; gap: 8px; margin: 10px 0; }
+.styr label { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; }
+.styr select { font: inherit; font-weight: 400; padding: 4px 6px; border-radius: 6px; border: 1px solid #8a96a3; grid-column: 2 / 4; }
+.styr input[type=range] { width: 100%; accent-color: #1f6fd0; }
+.styr output { font: 700 14px var(--mono); min-width: 64px; text-align: right; }
+.btn.ljus { background: #fff; color: var(--ink); border-color: #8a96a3; justify-self: start; }
+.btn.ljus[aria-pressed="true"] { background: #fdeceb; border-color: var(--live); color: #b3261e; }
+.out b { font-family: var(--mono); }
+
+/* Demobilderna */
+.pane svg.demo { width: 100%; max-width: 760px; height: auto; }
+.kropp { fill: #5d6a78; stroke: #2c3a48; stroke-width: 2; }
+.ganga { stroke: #7d8a98; stroke-width: 2; }
+.yta { fill: #e08a00; }
+.lins { fill: #1d2733; stroke: #8a96a3; stroke-width: 2; }
+.lampa { fill: #6b5a1e; stroke: #2c3a48; stroke-width: 1.5; }
+.lampa.on { fill: #ffd400; filter: drop-shadow(0 0 5px #ffd400); }
+.kabel { stroke: #1d2733; stroke-width: 6; fill: none; stroke-linecap: round; }
+.falt { fill: none; stroke: #1f6fd0; stroke-width: 1.5; stroke-dasharray: 5 4; opacity: .7; }
+.falt.on { stroke: var(--on); opacity: 1; }
+.matt { stroke: #5d6a78; stroke-width: 1.5; }
+.grans { stroke: #1d2733; stroke-width: 1.5; stroke-dasharray: 6 4; }
+.grans.mat { stroke: #e08a00; }
+.gt { font: 12px "Segoe UI", sans-serif; fill: #3a4552; }
+.gt.b { font-weight: 700; }
+.obj { stroke: #1d2733; stroke-width: 1.5; }
+.obj.stal { fill: #8a949e; } .obj.rostfritt { fill: #c3ccd5; } .obj.massing { fill: #c9a227; }
+.obj.alu { fill: #e3e8ed; } .obj.plast { fill: #3b82f6; } .obj.tra { fill: #b07a3f; }
+.obj.kartong { fill: #c8a165; } .obj.svart { fill: #23272c; } .obj.blank { fill: #dfe6ec; }
+.obj.glas { fill: #bfe3f566; stroke: #4aa3df; }
+.tank-in { fill: #f6f8fa; }
+.tank { fill: none; stroke: #8a96a3; stroke-width: 6; }
+/* Cylindern */
+.cyl { fill: #dfe4e9; stroke: #5d6a78; stroke-width: 2; }
+.lock { fill: #8a96a3; stroke: #5d6a78; stroke-width: 2; }
+.kolv { fill: #5d6a78; }
+.stang { fill: #c3ccd5; stroke: #5d6a78; stroke-width: 1.5; }
+.magnet { fill: #d23b3b; } .magnet.s { fill: #1f6fd0; }
+.spar { fill: #9aa5b1; }
+.cgivare { fill: #1d2733; stroke: #5d6a78; stroke-width: 1.5; }
+.luft { fill: #4aa3df; opacity: .35; }
+.pil { stroke: #1f6fd0; stroke-width: 3; fill: none; marker-end: url(#pilspets); }
+/* Ljusridån */
+.pelare { fill: #ffd400; stroke: #8a6d00; stroke-width: 2; }
+.pelare.mott { fill: #ffd400; }
+.ridastrale { stroke: #ff3b30; stroke-width: 2.5; opacity: .85; }
+.ridastrale.bruten { stroke: #ff3b30; stroke-dasharray: 3 5; opacity: .3; }
+.hud { fill: url(#hudton); stroke: #a8714c; stroke-width: 1.3; stroke-linejoin: round; }
+.veck { fill: none; stroke: #b98563; stroke-width: 1; opacity: .7; }
+.nagel { fill: #fbe7da; stroke: #d2a183; stroke-width: .8; }
+.handbild { filter: drop-shadow(0 3px 3px #0004); }
+.handbild.ute { opacity: .4; }
+.framfor { opacity: .55; }
+.etikett { paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; }
+.knappar.vanster { margin: 8px 0; }
+.vatska.vatten { fill: #4aa3df; } .vatska.olja { fill: #c8a03a; } .vatska.granulat { fill: #d9cfb8; }
+.band { fill: #3a4552; } .rulle { stroke: #56636f; stroke-width: 2; }
+.strale { stroke: #ff3b30; stroke-width: 3; opacity: .9; }
+.strale.svag { opacity: .35; stroke-dasharray: 6 4; }
+.reflektor { fill: #d23b3b; stroke: #8a1c1c; stroke-width: 1.5; }
+
+/* Analog: kedjan från verklighet till program */
+.kedja.tal4 { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin: 4px 0 10px; }
+.stor { display: block; font: 700 24px var(--mono); margin-top: 2px; white-space: nowrap; }
+.stor.fel { color: #b3261e; }
+.mabar { position: relative; height: 12px; background: #e3e8ed; border-radius: 6px; margin-top: 6px; }
+.mabar span { position: absolute; left: 0; top: 0; bottom: 0; background: #e08a00; border-radius: 6px; }
+.mabar i { position: absolute; left: 20%; top: -3px; bottom: -3px; border-left: 2px solid #1d2733; }
+pre.kod { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; font-size: 14px; overflow-x: auto; }
+
+/* Trådfärgerna */
+.trad { display: inline-block; width: 22px; height: 8px; border-radius: 4px; margin-right: 6px; vertical-align: middle; border: 1px solid #0003; }
+.trad.brun { background: #8b5a2b; } .trad.bla { background: #1f6fd0; } .trad.svart { background: #1d2733; } .trad.vit { background: #fff; }

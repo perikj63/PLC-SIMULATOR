@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>IO-Link-demo</title>
+  <link rel="stylesheet" href="css/grunder.css">
+  <link rel="stylesheet" href="css/profinet.css">
+  <link rel="stylesheet" href="css/iolink.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <strong>IO-Link-demo</strong>
+      <span>Vattentank med smarta givare → IO-Link-master → Profinet → PLC</span>
+    </div>
+    <div class="ctrl">
+      <button class="btn" id="btnSlow" aria-pressed="false" title="Telegrammen på kablarna. Klicka för att växla: slow motion, paus, normal fart. Tangenten P pausar. Under pausen står allt still, och du kan ändra värdena och ladda ner dem">🐢 Slow motion</button>
+      <button class="btn" id="btnReset" title="Tanken till 30 % och kallt vatten, alla kablar i, inställningarna kvar">Återställ</button>
+      <a class="btn" href="start.html" title="Startsidan med alla sidor">⌂ Start</a>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="card scene-card">
+      <svg id="scene" viewBox="0 0 1200 690" role="img" aria-label="Vattentank med IO-Link-givare för nivå, temperatur och flöde, pump, värme, nivåvakt och ljuspelare, kopplade till en IO-Link-master på Profinet"></svg>
+      <p class="hint">Klicka på <b>tappkranen</b> för att tappa vatten och på <b>S1</b> för att slå av automatiken. Klicka på en <b>IO-Link-kabel</b> eller den gröna <b>Profinet-kabeln</b> för att dra ur den, och en gång till för att sätta i den.</p>
+    </section>
+
+    <section class="card side-card">
+      <h3>Telegram <span class="muted">(Profinet var 4:e ms, IO-Link var 2:a ms)</span></h3>
+      <div id="tele" class="tele"></div>
+      <h3 class="prog-h">PLC-programmet <span class="muted">(ST, förenklat)</span>
+        <button class="dl" id="btnDl" title="Skicka de ändrade inställningarna till PLC:n. Den kör vidare med de nya värdena, som när man laddar ner i RUN i TIA Portal">⬇ Ladda ner till PLC</button>
+        <span id="dlNote" class="dlnote"></span>
+      </h3>
+      <pre id="st" class="st pst"></pre>
+      <h3 class="prog-h">Parameter i givaren <span class="muted">(IO-Link, acykliskt)</span>
+        <button class="dl" id="btnPar" title="PLC:n skickar parametern via Profinet till mastern, som skriver den till givaren över IO-Link. Mastern sparar också en kopia (data storage)">⬇ Skriv till givaren</button>
+        <span id="parNote" class="dlnote"></span>
+      </h3>
+      <p id="par" class="par"></p>
+      <h3>Händelser</h3>
+      <ol id="log" class="log"></ol>
+      <h3>Portar och adresser</h3>
+      <table class="tags">
+        <thead><tr><th>Port</th><th>Läge</th><th>Enhet</th><th>Adress</th><th>Värde</th></tr></thead>
+        <tbody id="tagBody"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script src="js/iolink.js"></script>
+</body>
+</html>

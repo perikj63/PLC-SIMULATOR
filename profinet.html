@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Profinet-demo</title>
+  <link rel="stylesheet" href="css/grunder.css">
+  <link rel="stylesheet" href="css/profinet.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <strong>Profinet-demo</strong>
+      <span>Givare med M12 → decentral I/O → Profinet → PLC → Profinet → frekvensomriktare → transportband</span>
+    </div>
+    <div class="ctrl">
+      <button class="btn" id="btnSlow" aria-pressed="false" title="Telegrammen på kabeln. Klicka för att växla: slow motion, paus, normal fart. Tangenten P pausar. Under pausen står allt still, och du kan ändra värdena i programmet och ladda ner dem. I verkligheten skickas telegrammen var fjärde millisekund">🐢 Slow motion</button>
+      <button class="btn" id="btnReset" title="Batteripacket till början, alla kablar i, PLC:n i utgångsläge">Återställ</button>
+      <a class="btn" href="start.html" title="Startsidan med alla sidor">⌂ Start</a>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="card scene-card">
+      <svg id="scene" viewBox="0 0 1200 690" role="img" aria-label="PLC, decentral I/O och frekvensomriktare på Profinet, med givare och ett transportband med batteripack"></svg>
+      <p class="hint">Tryck <b>Start</b> på knappdosan. Batteripacket åker fram och tillbaka. Klicka på en <b>grön Profinet-kabel</b> för att dra ur den, och en gång till för att sätta i den.</p>
+    </section>
+
+    <section class="card side-card">
+      <h3>Profinet-telegram <span class="muted">(skickas var 4:e ms)</span></h3>
+      <div id="tele" class="tele"></div>
+      <h3 class="prog-h">PLC-programmet <span class="muted">(ST, förenklat)</span>
+        <button class="dl" id="btnDl" title="Skicka de ändrade inställningarna till PLC:n. Den kör vidare med de nya värdena, som när man laddar ner i RUN i TIA Portal">⬇ Ladda ner till PLC</button>
+        <span id="dlNote" class="dlnote"></span>
+      </h3>
+      <pre id="st" class="st pst"></pre>
+      <h3>Adresser</h3>
+      <table class="tags">
+        <thead><tr><th>Enhet</th><th>Port</th><th>Signal</th><th>Adress</th><th>Värde</th></tr></thead>
+        <tbody id="tagBody"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script src="js/profinet.js"></script>
+</body>
+</html>

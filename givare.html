@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Givare</title>
+  <link rel="stylesheet" href="css/grunder.css">
+  <link rel="stylesheet" href="css/larsidor.css">
+  <link rel="stylesheet" href="css/givare.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <strong>Givare</strong>
+      <span>Maskinens sinnen: induktiva, kapacitiva, optiska och analoga givare</span>
+    </div>
+    <div class="ctrl">
+      <a class="btn" href="start.html" title="Startsidan med alla sidor">⌂ Start</a>
+    </div>
+  </header>
+
+  <main class="page">
+    <section class="card">
+      <h2>Vad gör en givare?</h2>
+      <p class="lead">En givare känner av något i verkligheten och gör om det till en elektrisk signal som PLC:n kan läsa. Utan givare vet PLC:n ingenting om maskinen: var paletten är, om cylindern är ute eller hur varmt vattnet är.</p>
+      <div class="tva">
+        <div class="slag dig">
+          <h3>Digital givare: 0 eller 1</h3>
+          <p>Svarar på en ja- eller nej-fråga. Finns det metall framför mig? Är strålen bruten?</p>
+          <div class="sig">
+            <svg viewBox="0 0 600 104" role="img" aria-label="Digital signal som hoppar mellan 0 V och 24 V">
+              <line class="ax" x1="62" y1="8" x2="62" y2="84"/><line class="ax" x1="62" y1="84" x2="548" y2="84"/>
+              <line class="hj" x1="62" y1="18" x2="548" y2="18"/>
+              <text class="sk" x="54" y="22" text-anchor="end">24 V</text><text class="sk" x="54" y="88" text-anchor="end">0 V</text>
+              <text class="sk bit" x="556" y="22">1</text><text class="sk bit" x="556" y="88">0</text>
+              <path class="vag dig" d="M62 84 H140 V18 H260 V84 H330 V18 H400 V84 H480 V18 H548"/>
+              <text class="sk" x="548" y="101" text-anchor="end">tid →</text>
+            </svg>
+          </div>
+          <p>Signalen är <b>0 V</b> eller <b>24 V</b>. PLC:n läser den som en bit på en ingång, till exempel <code>%I0.0</code>, av typen <code>BOOL</code>: 0 V blir 0 och 24 V blir 1 (skalan till höger).</p>
+        </div>
+        <div class="slag ana">
+          <h3>Analog givare: ett tal</h3>
+          <p>Mäter hur mycket. Hur högt är trycket? Hur varmt är det? Hur långt bort är föremålet?</p>
+          <div class="sig">
+            <svg viewBox="0 0 600 104" role="img" aria-label="Analog signal mellan 4 och 20 mA, som blir talet 0 till 27648 i PLC:n">
+              <line class="ax" x1="62" y1="8" x2="62" y2="84"/><line class="ax" x1="62" y1="84" x2="530" y2="84"/>
+              <line class="hj" x1="62" y1="18" x2="530" y2="18"/><line class="hj" x1="62" y1="51" x2="530" y2="51"/>
+              <text class="sk" x="54" y="22" text-anchor="end">20 mA</text><text class="sk" x="54" y="55" text-anchor="end">12 mA</text><text class="sk" x="54" y="88" text-anchor="end">4 mA</text>
+              <text class="sk bit" x="538" y="22">27648</text><text class="sk bit" x="538" y="55">13824</text><text class="sk bit" x="538" y="88">0</text>
+              <path class="vag ana" d="M62 74 C120 74 140 30 200 32 S290 78 350 64 S460 22 530 26"/>
+              <text class="sk" x="530" y="101" text-anchor="end">tid →</text>
+            </svg>
+          </div>
+          <p>Signalen är en ström, <b>4–20 mA</b>, eller en spänning, <b>0–10 V</b>. Analogkortet gör om den till ett heltal, hos Siemens <b>0–27648</b>, på ett ord som <code>%IW64</code>, av typen <code>INT</code>. Skalan till höger visar talet: 4 mA blir 0, 12 mA blir 13824 och 20 mA blir 27648.</p>
+        </div>
+      </div>
+      <p class="muted">Många givare finns också med <b>IO-Link</b>. Då skickar givaren både sitt värde och diagnos digitalt över samma tre trådar. Se IO-Link-demon. Prova givarna nedanför: dra i reglagen och se när PLC-ingången blir 1.</p>
+    </section>
+
+    <h2 class="rubrik">Digitala givare</h2>
+
+    <section class="card ex">
+      <div>
+        <h2>Induktiv givare</h2>
+        <p>Känner av <b>metall</b> utan att röra den. Givaren gör ett magnetfält framför den aktiva ytan. När metall kommer in i fältet ändras det, och givaren slår till. Den är tålig, klarar smuts och olja och har inga rörliga delar.</p>
+        <div class="styr">
+          <label>Material
+            <select id="indMat" autocomplete="off">
+              <option value="stal">Stål</option>
+              <option value="rostfritt">Rostfritt stål</option>
+              <option value="massing">Mässing</option>
+              <option value="alu">Aluminium</option>
+              <option value="plast">Plast</option>
+              <option value="tra">Trä</option>
+            </select>
+          </label>
+          <label>Avstånd <input type="range" id="indAvst" min="0" max="20" step="0.5" value="10" autocomplete="off"> <output id="indAvstV"></output></label>
+        </div>
+        <div class="io"><span class="out" id="indUt"><i></i>Ingång %I0.0 = <b></b></span></div>
+        <p class="say" id="indSay"></p>
+      </div>
+      <div class="pane">
+        <h4>Givaren från sidan</h4>
+        <div class="draw"><svg class="demo" id="indSvg" viewBox="0 0 560 200" role="img" aria-label="Induktiv givare med magnetfält och ett föremål framför"></svg></div>
+        <p class="pnote"><b>Sn</b> är avkänningsavståndet för stål. Andra metaller måste komma närmare, ungefär som linjen visar. Givarna på Transportör 1 är induktiva med Sn = 7 mm och känner av paletterna. Lysdioden på givaren lyser när den slår till, bra att titta på när du felsöker.</p>
+      </div>
+    </section>
+
+    <section class="card ex">
+      <div>
+        <h2>Kapacitiv givare</h2>
+        <p>Känner av <b>nästan allt</b>: metall, vatten, plast, trä, socker och granulat. Den märker att materialet framför den ändrar ett elektriskt fält. Den kan till och med känna av vätskan genom en tankvägg av plast.</p>
+        <p>Känsligheten ställs in med en liten skruv, en potentiometer, på givaren.</p>
+        <div class="styr">
+          <label>I tanken
+            <select id="kapMat" autocomplete="off">
+              <option value="vatten">Vatten</option>
+              <option value="granulat">Plastgranulat</option>
+              <option value="olja">Olja</option>
+            </select>
+          </label>
+          <label>Nivå <input type="range" id="kapNiva" min="0" max="100" step="1" value="35" autocomplete="off"> <output id="kapNivaV"></output></label>
+          <label>Känslighet <input type="range" id="kapKansl" min="1" max="10" step="1" value="4" autocomplete="off"> <output id="kapKanslV"></output></label>
+        </div>
+        <div class="io"><span class="out" id="kapUt"><i></i>Ingång %I0.1 = <b></b></span></div>
+        <p class="say" id="kapSay"></p>
+      </div>
+      <div class="pane">
+        <h4>Nivåvakt utanpå en plasttank</h4>
+        <div class="draw"><svg class="demo" id="kapSvg" viewBox="0 0 560 220" role="img" aria-label="Kapacitiv givare utanpå en plasttank"></svg></div>
+        <p class="pnote">Vatten är lätt att känna av, olja och granulat svårare. För låg känslighet: givaren missar materialet. För hög: den slår till på väggen fast tanken är tom.</p>
+      </div>
+    </section>
+
+    <section class="card ex">
+      <div>
+        <h2>Optisk givare</h2>
+        <p>Använder <b>ljus</b>, oftast rött eller infrarött. Den känner av föremål av nästan alla material och på längre avstånd än induktiva och kapacitiva givare. Det finns tre vanliga sorter.</p>
+        <div class="styr">
+          <label>Sort
+            <select id="optTyp" autocomplete="off">
+              <option value="envags">Envägs (sändare och mottagare)</option>
+              <option value="reflex" selected>Reflex (mot reflektor)</option>
+              <option value="diffus">Diffus (mot föremålet)</option>
+            </select>
+          </label>
+          <label>Föremål
+            <select id="optMat" autocomplete="off">
+              <option value="kartong">Kartong</option>
+              <option value="svart">Svart plast</option>
+              <option value="blank">Blank plåt</option>
+              <option value="glas">Glasflaska</option>
+            </select>
+          </label>
+          <label>Läge på bandet <input type="range" id="optPos" min="0" max="100" step="1" value="20" autocomplete="off"></label>
+        </div>
+        <div class="io"><span class="out" id="optUt"><i></i>Ingång %I0.2 = <b></b></span></div>
+        <p class="say" id="optSay"></p>
+      </div>
+      <div class="pane">
+        <h4>Transportbandet uppifrån</h4>
+        <div class="draw"><svg class="demo" id="optSvg" viewBox="0 0 560 240" role="img" aria-label="Optisk givare över ett transportband, sett uppifrån"></svg></div>
+        <p class="pnote" id="optNote"></p>
+      </div>
+    </section>
+
+    <section class="card ex">
+      <div>
+        <h2>Magnetisk cylindergivare</h2>
+        <p>Känner av en <b>magnet</b>. Kolven i en pneumatisk cylinder har en magnetring, och givarna sitter i ett spår utanpå cylindern. Givaren ser alltså kolven genom aluminiumröret, utan hål och utan att röra den.</p>
+        <p>Oftast finns två givare: en för <b>inne</b> och en för <b>ute</b>. Givaren skjuts längs spåret och skruvas fast där den ska slå till.</p>
+        <div class="knappar vanster">
+          <button class="btn ljus" type="button" id="cylUt">Kör ut →</button>
+          <button class="btn ljus" type="button" id="cylIn">← Kör in</button>
+        </div>
+        <div class="styr">
+          <label>Givare B2 <input type="range" id="cylB2" min="180" max="310" step="2" value="286" autocomplete="off"> <output id="cylB2V"></output></label>
+        </div>
+        <div class="io">
+          <span class="out" id="cylB1Ut"><i></i>Inne B1 %I0.3 = <b></b></span>
+          <span class="out" id="cylB2Ut"><i></i>Ute B2 %I0.4 = <b></b></span>
+        </div>
+        <p class="say" id="cylSay"></p>
+      </div>
+      <div class="pane">
+        <h4>Cylindern från sidan</h4>
+        <div class="draw"><svg class="demo" id="cylSvg" viewBox="0 0 600 210" role="img" aria-label="Pneumatisk cylinder med magnet på kolven och två givare i spåret"></svg></div>
+        <p class="pnote">Det finns två sorter: <b>reed-givare</b>, med ett litet mekaniskt relä som magneten drar ihop, och <b>elektroniska</b> givare (Hall eller magnetoresistiva) utan rörliga delar. Prova att flytta B2 för långt ut: då når magneten aldrig fram, och ett program som väntar på B2 fastnar.</p>
+      </div>
+    </section>
+
+    <section class="card ex">
+      <div>
+        <h2>Ljusridå</h2>
+        <p>En ljusridå är en <b>säkerhetsgivare</b>: många ljusstrålar bredvid varandra mellan en sändare och en mottagare. Den skyddar en öppning in till en maskin, till exempel in till roboten. Bryts en enda stråle ska maskinen stanna direkt.</p>
+        <div class="styr">
+          <label>Upplösning
+            <select id="ljUppl" autocomplete="off">
+              <option value="14">14 mm, för fingrar</option>
+              <option value="30" selected>30 mm, för händer</option>
+            </select>
+          </label>
+          <label>Föremål
+            <select id="ljObj" autocomplete="off">
+              <option value="finger">Finger, 14 mm</option>
+              <option value="hand" selected>Hand, 80 mm</option>
+            </select>
+          </label>
+          <label>Höjd <input type="range" id="ljHojd" min="0" max="280" step="1" value="150" autocomplete="off"> <output id="ljHojdV"></output></label>
+        </div>
+        <div class="knappar vanster">
+          <button class="btn ljus" type="button" id="ljIn" aria-pressed="false">✋ Sträck in handen</button>
+          <button class="btn ljus" type="button" id="ljAterst">Återställ</button>
+        </div>
+        <div class="io">
+          <span class="out" id="ljO1"><i></i>OSSD1 = <b></b></span>
+          <span class="out" id="ljO2"><i></i>OSSD2 = <b></b></span>
+          <span class="out" id="ljRobot"><i></i>Roboten: <b></b></span>
+        </div>
+        <p class="say" id="ljSay"></p>
+      </div>
+      <div class="pane">
+        <h4>Öppningen framifrån</h4>
+        <div class="draw"><svg class="demo" id="ljSvg" viewBox="0 0 560 300" role="img" aria-label="Ljusridå med sändare och mottagare och en hand i öppningen"></svg></div>
+        <p class="pnote">Ljusridån har två utgångar, <b>OSSD1</b> och <b>OSSD2</b>, som båda är 1 när alla strålar är hela. De kopplas till ett säkerhetsrelä eller en säkerhets-PLC, inte till en vanlig ingång. Två kanaler gör att ett fel på en tråd inte kan hindra stoppet. Efter ett stopp måste någon trycka på <b>Återställ</b>, så att maskinen inte startar av sig själv när handen tas bort.</p>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Fler digitala givare</h2>
+      <table class="ord">
+        <tr><th>Givare</th><th>Känner av</th><th>Bra att veta</th></tr>
+        <tr><td>Gränslägesbrytare</td><td>Att något trycker på en arm eller kolv</td><td>Mekanisk, rör föremålet. Enkel och billig, men slits</td></tr>
+        <tr><td>Ultraljudsgivare</td><td>Allt som ekar tillbaka ljud, även glas och vätska</td><td>Färgen spelar ingen roll. Finns också som analog, för avstånd och nivå</td></tr>
+        <tr><td>RFID-läsare</td><td>En bricka med ett nummer, till exempel på en palett</td><td>Läser vilket föremål det är, inte bara att det finns</td></tr>
+      </table>
+    </section>
+
+    <h2 class="rubrik">Analoga givare</h2>
+
+    <section class="card ex">
+      <div>
+        <h2>Tryckgivare 4–20 mA</h2>
+        <p>Mäter trycket i tryckluften, 0–10 bar. Givaren skickar en ström: <b>4 mA vid 0 bar</b> och <b>20 mA vid 10 bar</b>. Analogkortet i PLC:n gör om strömmen till ett tal mellan 0 och 27648.</p>
+        <div class="styr">
+          <label>Tryck <input type="range" id="trTryck" min="0" max="10" step="0.1" value="6" autocomplete="off"> <output id="trTryckV"></output></label>
+          <button class="btn ljus" type="button" id="trKabel" aria-pressed="false">✂ Dra ur kabeln</button>
+        </div>
+        <p class="say" id="trSay"></p>
+      </div>
+      <div class="pane">
+        <h4>Från tryck till tal i programmet</h4>
+        <div class="kedja tal4">
+          <div class="led"><b>1. I röret</b><span class="stor" id="trK1"></span></div>
+          <div class="led"><b>2. Givaren skickar</b><span class="stor" id="trK2"></span><div class="mabar"><span id="trBar"></span><i></i></div></div>
+          <div class="led"><b>3. Analogkortet</b><span class="stor" id="trK3"></span></div>
+          <div class="led"><b>4. Programmet räknar</b><span class="stor" id="trK4"></span></div>
+        </div>
+        <pre class="st kod" id="trKod"></pre>
+        <p class="pnote">I TIA Portal görs samma omräkning ofta med blocken <code>NORM_X</code> och <code>SCALE_X</code>.</p>
+      </div>
+    </section>
+
+    <section class="card ex">
+      <div>
+        <h2>Temperaturgivare PT100</h2>
+        <p>En PT100 är ett motstånd av platina. Det är <b>100 Ω vid 0 °C</b>, och motståndet ökar med ungefär 0,385 Ω för varje grad. Analogkortet mäter motståndet och räknar ut temperaturen.</p>
+        <div class="styr">
+          <label>Temperatur <input type="range" id="ptTemp" min="-20" max="150" step="0.5" value="23.5" autocomplete="off"> <output id="ptTempV"></output></label>
+        </div>
+        <p class="say">Ett analogkort för PT100 hos Siemens lämnar temperaturen i tiondels grader. 235 betyder alltså 23,5 °C.</p>
+      </div>
+      <div class="pane">
+        <h4>Från temperatur till tal i programmet</h4>
+        <div class="kedja tal4">
+          <div class="led"><b>1. I vattnet</b><span class="stor" id="ptK1"></span></div>
+          <div class="led"><b>2. Motståndet</b><span class="stor" id="ptK2"></span></div>
+          <div class="led"><b>3. Analogkortet</b><span class="stor" id="ptK3"></span></div>
+          <div class="led"><b>4. Programmet räknar</b><span class="stor" id="ptK4"></span></div>
+        </div>
+        <pre class="st kod" id="ptKod"></pre>
+        <p class="pnote">Långa kablar har också ett motstånd, som annars skulle läsas som några grader för varmt. Därför kopplas PT100 ofta med tre eller fyra trådar, så att kortet kan räkna bort kablarna.</p>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Så kopplas en givare</h2>
+      <div class="cols">
+        <div>
+          <p>De flesta givare har tre trådar och en <b>M12-kontakt</b>, som givarna på Transportör 1:</p>
+          <table class="ord">
+            <tr><th>Stift</th><th>Färg</th><th>Vad</th></tr>
+            <tr><td>1</td><td><span class="trad brun"></span>Brun</td><td>+24 V, givarens matning</td></tr>
+            <tr><td>3</td><td><span class="trad bla"></span>Blå</td><td>0 V</td></tr>
+            <tr><td>4</td><td><span class="trad svart"></span>Svart</td><td>Signalen till PLC:n, eller IO-Link</td></tr>
+            <tr><td>2</td><td><span class="trad vit"></span>Vit</td><td>En andra signal, om givaren har två</td></tr>
+          </table>
+        </div>
+        <div>
+          <p><b>PNP eller NPN?</b> En PNP-givare kopplar +24 V till signaltråden när den slår till. En NPN-givare kopplar signaltråden till 0 V. I Europa är PNP vanligast. En NPN-givare fungerar inte på ett ingångskort för PNP.</p>
+          <p><b>Slutande eller brytande?</b> En slutande givare (NO) ger 1 när den känner av något. En brytande (NC) ger 1 när allt är som vanligt och 0 när den känner av något. Går kabeln sönder blir signalen också 0, så maskinen stannar i stället för att fortsätta utan givare. Därför är säkerhetsgivare brytande.</p>
+          <p>Kontrollera alltid i elschemat vilken sorts givare som sitter i maskinen.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Vilken givare skulle du välja?</h2>
+      <details class="fraga"><summary>1. Du vill veta att en palett av stål står på plats vid ett stopp.</summary><p>En <b>induktiv</b> givare. Den känner av metallen utan att röra den och tål smuts. Så är det gjort på Transportör 1.</p></details>
+      <details class="fraga"><summary>2. Du vill veta när en plasttank med vatten är nästan full, utan att borra hål i den.</summary><p>En <b>kapacitiv</b> givare utanpå tanken. Den känner av vattnet genom plastväggen.</p></details>
+      <details class="fraga"><summary>3. Kartonger ska räknas på ett transportband som är en meter brett.</summary><p>En <b>optisk</b> givare, reflex eller envägs. Induktiva och kapacitiva givare når bara några millimeter.</p></details>
+      <details class="fraga"><summary>4. Genomskinliga glasflaskor ska kännas av.</summary><p>En <b>ultraljudsgivare</b>, eller en optisk givare som är gjord för genomskinliga föremål. En vanlig optisk givare kan se rakt igenom glaset.</p></details>
+      <details class="fraga"><summary>5. Trycket i tryckluften ska visas på HMI:n.</summary><p>En <b>analog</b> tryckgivare, 4–20 mA eller IO-Link. En digital tryckvakt säger bara om trycket är över eller under en gräns.</p></details>
+      <details class="fraga"><summary>6. Varför börjar strömmen på 4 mA och inte på 0 mA?</summary><p>Så att PLC:n kan skilja på <b>0 bar</b> (4 mA) och <b>trasig kabel</b> (0 mA). Det kallas levande nolla.</p></details>
+    </section>
+  </main>
+
+  <script src="js/larkod.js"></script>
+  <script src="js/givare.js"></script>
+</body>
+</html>

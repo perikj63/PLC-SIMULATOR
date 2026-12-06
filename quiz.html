@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quiz</title>
+  <link rel="stylesheet" href="css/grunder.css">
+  <link rel="stylesheet" href="css/larsidor.css">
+  <link rel="stylesheet" href="css/quiz.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <strong>Quiz</strong>
+      <span>Tio frågor för varje område. Hur mycket kan du?</span>
+    </div>
+    <div class="ctrl">
+      <a class="btn" href="start.html" title="Startsidan med alla sidor">⌂ Start</a>
+    </div>
+  </header>
+
+  <main class="page">
+    <section class="card" id="valj">
+      <h2>Välj ett område</h2>
+      <p>Frågorna kommer en i taget. Klicka på svaret du tror är rätt, eller tryck 1–4 på tangentbordet. Efter varje fråga ser du rätt svar och en förklaring. Ditt bästa resultat sparas i webbläsaren.</p>
+      <div class="omraden" id="omraden"></div>
+    </section>
+
+    <section class="card fragekort" id="fraga" hidden>
+      <div class="qhuvud">
+        <span class="qomr" id="qOmr"></span>
+        <span class="qnr" id="qNr"></span>
+        <span class="qpoang" id="qPoang"></span>
+      </div>
+      <div class="qprog"><span id="qProg"></span></div>
+      <h2 class="qtext" id="qText"></h2>
+      <pre class="st kod" id="qKod" hidden></pre>
+      <div class="qsvar" id="qSvar"></div>
+      <div class="qforkl" id="qForkl" hidden></div>
+      <div class="knappar qknappar">
+        <button class="btn ljus" type="button" id="qNasta" hidden>Nästa fråga →</button>
+        <button class="btn ljus" type="button" id="qAvbryt">Avbryt</button>
+      </div>
+    </section>
+
+    <section class="card" id="resultat" hidden>
+      <h2 id="rRubrik"></h2>
+      <p class="rpoang"><span id="rPoang"></span></p>
+      <p id="rText"></p>
+      <div id="rFel"></div>
+      <div class="knappar qknappar">
+        <button class="btn ljus" type="button" id="rIgen">Gör om quizen</button>
+        <button class="btn ljus" type="button" id="rValj">Välj ett annat område</button>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/larkod.js"></script>
+  <script src="js/quizfragor.js"></script>
+  <script src="js/quiz.js"></script>
+</body>
+</html>

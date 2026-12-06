@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Felsökning Transportör 1</title>
+  <link rel="stylesheet" href="hafte.css">
+</head>
+<body>
+  <div class="toolbar">
+    <a href="../start.html">⌂ Start</a>
+    <button onclick="print()">Skriv ut</button>
+  </div>
+  <div class="page">
+
+    <div class="cover">
+      <div>
+        <h1>Felsökning på Transportör 1</h1>
+        <p class="sub">Övningshäfte · Automation åk 3 · Robotcellen, +TRP1</p>
+      </div>
+      <div class="who">
+        <span>Namn</span><span></span>
+        <span>Grupp / dator</span><span></span>
+        <span>Datum</span><span></span>
+      </div>
+    </div>
+
+    <div class="box info">
+      <h3>Det här ska du kunna efter passet</h3>
+      <ul>
+        <li>läsa ett EPLAN-namn och hitta adressen i IO-listan</li>
+        <li>följa en signal från givaren, genom PLC-programmet, till ventilen</li>
+        <li>felsöka med en metod i stället för att gissa, och avgöra om felet sitter i programmet eller i maskinen</li>
+        <li>starta den riktiga maskinen på rätt sätt</li>
+      </ul>
+      <p><b>Du behöver:</b> en dator med simulatorn, IO-listan (utskriven eller i en egen flik) och en penna. Arbeta två och två.</p>
+    </div>
+
+    <h2>Innan du börjar</h2>
+    <p>Simulatorn är en digital modell av Transportör 1 i robotcellen. Namnen, adresserna och knapparna är desamma som på den riktiga maskinen. PLC:n och maskinen pratar bara med varandra via in- och utgångar, precis som i verkligheten:</p>
+    <pre>givare ──► ingång %I ──► PLC-programmet ──► utgång %Q ──► ventil / motor / lampa</pre>
+    <p>När simulatorn startar finns <b>program 4 "Hela flödet"</b> redan i PLC:n. Det bygger tre batterimoduler och kan köra dem bakåt igen. <b>Ladda inte ner något annat program</b> om uppgiften inte säger det.</p>
+
+    <h3>Startsekvensen</h3>
+    <p>Så startas maskinen, i simulatorn och i cellen. Du kommer att använda den många gånger.</p>
+    <ol>
+      <li><b>Logga in</b> på HMI:n (uppe till vänster), eller håll kortet mot kortläsaren. Trainer1 räcker för att köra. Admin1 behövs för att handköra.</li>
+      <li><b>Styrknappar → MASKIN TILL.</b> PLC:n går till RUN.</li>
+      <li><b>ÅTERSTÄLLNING SÄKERHET</b> (blinkar blått) på manöverpanelen.</li>
+      <li><b>ÅTERSTÄLLNING LARM</b> (blinkar rött).</li>
+      <li><b>TILL UTGÅNGSLÄGE.</b> Den vita lampan blinkar medan robotarna går hem. Vänta tills den lyser fast.</li>
+      <li><b>START CYKEL</b> när den blinkar grönt.</li>
+      <li>HMI:n, bilden <b>Översikt cell</b>: tryck på den blå <b>högra pilen</b> under Val av flöde. Nu byggs tre moduler.</li>
+    </ol>
+    <p>På HMI-bilden <b>Startvillkor</b> ser du vilket steg som saknas: gult väntar, grönt är klart.</p>
+
+    <!-- ============================================================ -->
+    <h2 class="pb">Uppgift 1 · Namn och adresser</h2>
+    <p>Använd IO-listan. I simulatorn kan du också hålla musen över ett namn i programmet. Då visas adressen och texten från schemat.</p>
+
+    <p class="q">1.1 Vad betyder delarna i namnet <code>+TRP1-MB10201</code>?</p>
+    <table>
+      <tr><th style="width:25%">Del</th><th>Betyder</th></tr>
+      <tr><td><code>+TRP1</code></td><td class="write"></td></tr>
+      <tr><td><code>-MB</code></td><td class="write"></td></tr>
+      <tr><td><code>10201</code></td><td class="write"></td></tr>
+    </table>
+
+    <p class="q">1.2 Fyll i tabellen.</p>
+    <table>
+      <tr><th>Tagg</th><th>Adress</th><th>Ingång eller utgång?</th><th>Vad gör den / vad ser den?</th></tr>
+      <tr><td><code>+TRP1-BG10322</code></td><td class="write"></td><td></td><td></td></tr>
+      <tr><td><code>+TRP1-BG10333</code></td><td class="write"></td><td></td><td></td></tr>
+      <tr><td class="write"></td><td><code>%Q1021.1</code></td><td></td><td></td></tr>
+      <tr><td class="write"></td><td><code>%I2100.0</code></td><td></td><td></td></tr>
+      <tr><td><code>+UC1-KF10</code></td><td class="write"></td><td></td><td></td></tr>
+      <tr><td><code>+ROB2 Kör</code></td><td class="write"></td><td></td><td></td></tr>
+    </table>
+
+    <p class="q">1.3 Hitta givarna i ritningen.</p>
+    <p>HMI:n, bilden <b>Givarlayout Transportör 1</b>. Varje punkt på banan är en givare. Håll musen över en punkt så visas namnet.</p>
+    <p>a) Vilken station sitter <code>+TRP1-BG11220</code> vid?</p>
+    <div class="lines"><span></span></div>
+    <p>b) Inmatning 1 stopp 2 har två givare. Varför sitter den ena <i>före</i> stoppet och den andra <i>efter</i>?</p>
+    <div class="lines"><span></span><span></span></div>
+
+    <p class="q">1.4 Nödstoppet <code>+UC101-SG8200</code> är <b>brytande</b> (NC). Vilket värde har ingången <code>%I820.0</code> …</p>
+    <p>a) … när nödstoppet är utdraget (allt OK)? ______ &nbsp;&nbsp; b) … när det är intryckt? ______</p>
+    <p>c) Varför kopplar man nödstopp brytande, och inte slutande?</p>
+    <div class="lines"><span></span><span></span></div>
+
+    <!-- ============================================================ -->
+    <h2 class="pb">Uppgift 2 · Läs programmet i LAD</h2>
+    <p>Programmet skrivs i Structured Text (ST), men simulatorn kan rita det som ladder. Tryck <b>LAD</b> ovanför editorn. När PLC:n kör lyser kontakter och spolar gröna, som online i TIA Portal.</p>
+
+    <div class="box info">
+      <h3>Symbolerna i LAD</h3>
+      <table>
+        <tr><th>Symbol</th><th>Heter</th><th>Leder ström när …</th><th>I ST</th></tr>
+        <tr><td><code>──┤ ├──</code></td><td>slutande kontakt (NO)</td><td>signalen är 1</td><td><code>"A"</code></td></tr>
+        <tr><td><code>──┤/├──</code></td><td>brytande kontakt (NC)</td><td>signalen är 0</td><td><code>NOT "A"</code></td></tr>
+        <tr><td><code>──( )──</code></td><td>spole</td><td>blir 1 när det kommer ström fram</td><td><code>"Q" := …;</code></td></tr>
+      </table>
+      <p>Kontakter efter varandra är <b>AND</b> (serie). Kontakter bredvid varandra är <b>OR</b> (parallellt).</p>
+    </div>
+
+    <p class="q">2.1 Bandmotorn</p>
+    <p>Leta upp nätverket där spolen <code>"+TRP1-TA21000 Fram"</code> sitter. Rita nätverket i LAD:</p>
+    <div class="box" style="height:90px"></div>
+    <p>a) Vilken av kontakterna är brytande (NC)? Varför?</p>
+    <div class="lines"><span></span><span></span></div>
+    <p>b) <code>tBand</code> är en TOF. Vad händer med bandet när villkoren försvinner?</p>
+    <div class="lines"><span></span></div>
+
+    <p class="q">2.2 Brytande i fältet, slutande i programmet</p>
+    <p>Nödstoppet är brytande (NC) ute i maskinen. I nätverket för <code>redo</code> ska maskinen bara vara redo när nödstoppet är utdraget.</p>
+    <p>a) Ska <code>"+UC101-SG8200"</code> vara en slutande eller en brytande kontakt i programmet? Förklara.</p>
+    <div class="lines"><span></span><span></span><span></span></div>
+    <p>b) Hur ser kontakten ut i ert program? ______________________</p>
+
+    <p class="q">2.3 Stegsekvensen vid Inmatning 1</p>
+    <p>Leta upp <code>CASE sInm OF</code> i ST. Varje steg gör något och väntar på en givare.</p>
+    <table>
+      <tr><th style="width:12%">Steg</th><th>Vad händer?</th><th>Väntar på (tagg och adress)</th></tr>
+      <tr><td>10</td><td class="write"></td><td></td></tr>
+      <tr><td>20</td><td class="write"></td><td></td></tr>
+      <tr><td>30</td><td class="write"></td><td></td></tr>
+      <tr><td>40</td><td class="write"></td><td></td></tr>
+    </table>
+    <p>Vilken ventil sänker stopp 2 i steg 40? Tagg: _________________ Adress: ___________</p>
+
+    <!-- ============================================================ -->
+    <h2>Uppgift 3 · Följ signalerna</h2>
+    <p>Nu kör du maskinen för hand och ser hur in- och utgångarna ändras i <b>bevakningstabellen</b> (under editorn).</p>
+    <ol>
+      <li>Logga in som <b>Admin1</b>. Gör steg 2–4 i startsekvensen (MASKIN TILL, ÅTERSTÄLLNING SÄKERHET, ÅTERSTÄLLNING LARM).</li>
+      <li>Vrid <b>DRIFTMODE</b> på manöverpanelen till <b>MAN</b>.</li>
+      <li>HMI:n, bildgruppen <b>Manuell</b>. Håll in pilknapparna.</li>
+    </ol>
+    <table>
+      <tr><th style="width:34%">Gör så här</th><th>Vilken utgång blir 1?</th><th>Vilken ingång ändras?</th><th>Vad ser du i ritningen?</th></tr>
+      <tr><td>Inmatning 1 indexering: <b>Till</b></td><td class="tall"></td><td></td><td></td></tr>
+      <tr><td>Inmatning 1 indexering: <b>Från</b></td><td class="tall"></td><td></td><td></td></tr>
+      <tr><td>Transportör 1: <b>Fram</b></td><td class="tall"></td><td></td><td></td></tr>
+      <tr><td>Inmatning 1 stopp 2 fram: <b>Ner</b>, och sedan Transportör 1 <b>Fram</b></td><td class="tall"></td><td></td><td></td></tr>
+    </table>
+    <p class="q">3.1 Försök köra Transportör 1 Fram medan en indexering är uppe. Vad händer, och varför?</p>
+    <div class="lines"><span></span><span></span></div>
+    <div class="box warn">
+      <p><b>Lägger du märke till något som inte fungerar?</b> Skriv upp det här. Det kan vara felet du ska hitta i uppgift 4.</p>
+      <div class="lines"><span></span></div>
+    </div>
+    <p>Vrid tillbaka DRIFTMODE till <b>AUTO</b> när du är klar.</p>
+
+    <!-- ============================================================ -->
+    <h2 class="pb">Uppgift 4 · Felsökning: hitta felet</h2>
+    <div class="box stop">
+      <h3>Maskinen fungerade igår</h3>
+      <p>Program 4 "Hela flödet" finns i PLC:n. Någon har ändrat något i programmet eller i maskinen, och nu blir det inga godkända moduler. Er uppgift: <b>få maskinen att bygga tre moduler med grön bock</b>, och kunna förklara exakt vad som var fel.</p>
+    </div>
+    <p>Felet kan till exempel vara:</p>
+    <ul>
+      <li>fel adress i programmet: en tagg som pekar på fel givare, ventil, robot eller lampa</li>
+      <li>fel symbol i LAD: en slutande kontakt där det ska vara en brytande, eller tvärtom</li>
+      <li>fel tid i en timer</li>
+      <li>fel i maskinen: en trasig givare, något som ligger framför en givare, eller fel i motorns frekvensomriktare</li>
+    </ul>
+
+    <h3>Felsökningsmetoden</h3>
+    <ol>
+      <li><b>Symptom.</b> Kör startsekvensen. Vad händer, och vad borde hända? Var stannar det? Gissa inte än.</li>
+      <li><b>Larm.</b> Läs larmraden och bilden Diagnostik → Larm. Titta på Startvillkor. Ett larm säger ofta exakt vilken komponent det gäller.</li>
+      <li><b>Steget.</b> I bevakningstabellen: vilket steg står sekvensen i? Titta på <code>sInm</code>, <code>sLim</code>, <code>sMon1</code>, <code>sMon2</code>, <code>sKtrl</code>, och på <code>kor</code>, <code>hemkor</code> och <code>utg</code>.</li>
+      <li><b>Signalen.</b> Vad väntar steget på? Leta upp signalen i programmet och i IO-listan. Är den 1 eller 0? Borde den vara det?</li>
+      <li><b>Program eller maskin?</b> Jämför ritningen med signalen:
+        <ul>
+          <li>Paletten står vid givaren men ingången är 0, eller tvärtom: <b>felet sitter i maskinen</b>.</li>
+          <li>Givaren ser rätt, men programmet läser en annan adress: <b>felet sitter i programmet</b>.</li>
+          <li>Utgången blir 1, men fel sak rör sig eller inget händer: kontrollera utgångens adress.</li>
+        </ul>
+      </li>
+      <li><b>Åtgärda.</b> Programfel: rätta i editorn och tryck <b>Ladda ner till PLC</b>. Fel i maskinen: tryck <b>🔧 Felanmälan</b> högst upp i simulatorn, och välj komponenten och vad som är fel. Stämmer det lagar underhåll komponenten. Tryck sedan ÅTERSTÄLLNING LARM.</li>
+      <li><b>Kontrollera.</b> Kör hela flödet igen. Blir det tre gröna bockar? Kör sedan bakåt också.</li>
+    </ol>
+    <div class="box info">
+      <p><b>Tips.</b> <b>Återställ banan</b> ställer tillbaka tre tomma paletter. Hastigheten kan ökas till 2× eller 4× uppe till höger. HMI-bilden <b>Process</b> visar vad som finns på varje palett. Kör ni fast: be läraren om en ledtråd. Det kostar inget att fråga, men skriv upp att ni fick den.</p>
+    </div>
+
+    <p>Läraren lägger in ett nytt fel när ni har hittat ett. Använd en felrapport per fel.</p>
+  </div>
+
+  <!-- Felrapporter -->
+  <div class="page pb" id="rapporter"></div>
+
+  <div class="page pb">
+    <!-- ============================================================ -->
+    <h2 style="margin-top:0">Uppgift 5 · Den riktiga maskinen</h2>
+    <div class="box stop">
+      <h3>Säkerhet först</h3>
+      <ul>
+        <li>Läraren startar och stoppar maskinen. Du gör bara det läraren säger, när läraren står bredvid.</li>
+        <li>Ingen går in i cellen när maskinen är till. Robotarna kan röra sig utan förvarning.</li>
+        <li>Visa var nödstoppen sitter innan maskinen slås till.</li>
+        <li>Säkerhetsfunktioner (nödstopp, grindar, ljusridåer) får aldrig kopplas förbi.</li>
+      </ul>
+    </div>
+    <p>Några delar finns inte i cellen just nu: <b>2 grindar</b>, <b>3 ljusridåer</b>, <b>Transportör 2</b> och <b>Robot 4 och 5</b>. Läraren berättar hur det påverkar körningen idag.</p>
+
+    <p class="q">5.1 Hitta komponenterna</p>
+    <p>Leta upp komponenterna på maskinen med hjälp av skylten och IO-listan. Skriv var de sitter och vad lysdioden visar.</p>
+    <table>
+      <tr><th style="width:30%">Komponent</th><th>Var sitter den?</th><th>Lysdiod: tänd eller släckt? Varför?</th></tr>
+      <tr><td><code>+TRP1-BG10321</code></td><td class="tall"></td><td></td></tr>
+      <tr><td><code>+TRP1-MB10200</code> (ventilterminalen)</td><td class="tall"></td><td></td></tr>
+      <tr><td><code>+TRP1-TA21000</code></td><td class="tall"></td><td></td></tr>
+      <tr><td><code>+UC101-SG8200</code></td><td class="tall"></td><td></td></tr>
+      <tr><td>Montering 1 indexering</td><td class="tall"></td><td></td></tr>
+    </table>
+
+    <p class="q">5.2 Starta maskinen tillsammans med läraren</p>
+    <p>Bocka av stegen i startsekvensen. Skriv upp om något ser annorlunda ut än i simulatorn.</p>
+    <ul class="check">
+      <li>Inloggad på HMI:n</li>
+      <li>MASKIN TILL</li>
+      <li>ÅTERSTÄLLNING SÄKERHET</li>
+      <li>ÅTERSTÄLLNING LARM</li>
+      <li>TILL UTGÅNGSLÄGE, vit lampa lyser fast</li>
+      <li>START CYKEL</li>
+      <li>Val av flöde: framåt</li>
+    </ul>
+    <p>Skillnader mot simulatorn:</p>
+    <div class="lines"><span></span><span></span><span></span></div>
+
+    <p class="q">5.3 Fundera</p>
+    <p>a) Vilka startvillkor på HMI:n tror du påverkas av att grindar och ljusridåer saknas?</p>
+    <div class="lines"><span></span><span></span></div>
+    <p>b) Varför får man aldrig koppla förbi en säkerhetsfunktion, inte ens "bara en kort stund"?</p>
+    <div class="lines"><span></span><span></span></div>
+    <p>c) Vad var lättast att felsöka i simulatorn, och vad är svårare på den riktiga maskinen?</p>
+    <div class="lines"><span></span><span></span></div>
+
+    <p style="margin-top:24px">Godkänt av läraren: ______________________________</p>
+  </div>
+
+  <script>
+    // Fyra likadana felrapporter, två per sida.
+    (function () {
+      const rows = [
+        ['Symptom: vad händer, och vad borde hända?', 'tall'],
+        ['Larm på HMI:n (text)', 'write'],
+        ['Steg som står still (variabel = värde)', 'write'],
+        ['Signalen som steget väntar på (tagg, adress, värde)', 'write'],
+        ['Orsak: vad var fel?', 'tall'],
+        ['Program eller maskin?', 'write'],
+        ['Åtgärd (programfel: raden före och efter)', 'tall'],
+        ['Kontrollerat: tre gröna bockar?', 'write'],
+      ];
+      let html = '<h2 style="margin-top:0">Felrapporter</h2>';
+      for (const r of ['A', 'B', 'C', 'D']) {
+        html += `<h3 class="${r === 'C' ? 'pb' : ''}">Felrapport ${r}</h3><table>
+          ${rows.map(([t, c]) => `<tr><th style="width:36%">${t}</th><td class="${c}"></td></tr>`).join('')}
+          <tr><th>Ledtrådar från läraren (antal)</th><td class="write"></td></tr>
+          <tr><th>Lärarens signatur</th><td class="write"></td></tr>
+        </table>`;
+      }
+      document.getElementById('rapporter').innerHTML = html;
+    })();
+  </script>
+</body>
+</html>

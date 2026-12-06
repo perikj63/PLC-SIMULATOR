@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PLC-grunder</title>
+  <link rel="stylesheet" href="css/grunder.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <strong>PLC-grunder</strong>
+      <span>Från givare till motor: ingång, program, utgång</span>
+    </div>
+    <div class="ctrl">
+      <label class="msel" title="Vad mikrofonerna ska känna av. Varje läge har ett eget program (7, 8 och 9)">🎤 Ljudgivare
+        <select id="micMode" autocomplete="off">
+          <option value="niva">Ljudnivå</option>
+          <option value="ton">Tonhöjd</option>
+          <option value="klapp">Klapp</option>
+        </select>
+      </label>
+      <button class="btn" id="btnView" aria-pressed="false" title="Allt: hela scenen. Övningen: bara knapparna, givarna och styrdonen som det valda programmet använder">👁 Visa: Allt</button>
+      <button class="btn" id="btnRun" aria-pressed="true" title="I STOP kör PLC:n inte programmet och alla utgångar är 0">PLC: RUN</button>
+      <button class="btn" id="btnSlow" aria-pressed="false" title="Kör PLC:ns cykel i slow motion: läs ingångar, kör programmet, skriv utgångar">🐢 Slow motion</button>
+      <button class="btn" id="btnPause" aria-pressed="false" hidden title="Stanna cykeln på steget den står på, så att du hinner berätta. Tangenten P gör samma sak">⏸ Paus</button>
+      <button class="btn" id="btnGuess" aria-pressed="false" title="Dölj utgångarna. Låt eleverna gissa vad som händer innan ni visar svaret">❓ Gissa först</button>
+      <button class="btn" id="btnFloat" aria-pressed="false" title="Koden i ett flytande fönster ovanpå scenen, så att du ser knapparna och koden samtidigt. Dra i fönstrets list för att flytta det, och i hörnet för att ändra storlek">🪟 Flytande kod</button>
+      <button class="btn" id="btnReset" title="Släpp alla knappar, ta bort metallbiten och lådan, cylindern in">Återställ</button>
+      <a class="btn" href="start.html" title="Startsidan med alla sidor">⌂ Start</a>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="card scene-card">
+      <svg id="scene" viewBox="0 0 1200 690" role="img" aria-label="Givare och knappar kopplade till PLC:ns ingångar, och lampor, motor och cylinder kopplade till utgångarna"></svg>
+      <p class="hint">Tryck på knapparna och klicka på givarna. Följ signalen: <b>givaren</b> → <b>ingången</b> på PLC:n lyser → <b>programmet</b> → <b>utgången</b> lyser → <b>styrdonet</b> gör något.</p>
+    </section>
+
+    <section class="card code-card" id="codeCard">
+      <div class="win-bar" id="winBar" title="Dra här för att flytta fönstret">
+        <span>⠿ Programkod</span>
+        <button class="win-btn" id="btnDock" title="Lägg tillbaka koden bredvid scenen">Fäst bredvid</button>
+      </div>
+      <div class="prog-bar">
+        <label for="prog">Program</label>
+        <select id="prog" autocomplete="off"></select>
+      </div>
+      <p id="progText" class="prog-text"></p>
+      <div class="tabs" role="tablist">
+        <button class="tab" data-lang="LAD" role="tab">LAD (ladder)</button>
+        <button class="tab" data-lang="FBD" role="tab">FBD (block)</button>
+        <button class="tab" data-lang="ST" role="tab">ST (text)</button>
+      </div>
+      <div id="code" class="code"></div>
+      <p id="langText" class="lang-text"></p>
+      <h3>Tagglista</h3>
+      <table class="tags">
+        <thead><tr><th>Namn</th><th>Adress</th><th>Vad det är</th><th>Värde</th></tr></thead>
+        <tbody id="tagBody"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script src="js/grunder.js"></script>
+</body>
+</html>

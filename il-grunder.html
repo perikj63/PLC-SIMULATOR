@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>IL-grunder</title>
+  <link rel="stylesheet" href="css/grunder.css">
+  <link rel="stylesheet" href="css/larsidor.css">
+</head>
+<body data-sida="il">
+  <header class="top">
+    <div class="brand">
+      <strong>IL-grunder</strong>
+      <span>Instruction List: en instruktion per rad, jämfört med ladder och ST</span>
+    </div>
+    <div class="ctrl">
+      <button class="btn" id="btnAdr" type="button" aria-pressed="false" title="Visa PLC-adresserna (%I, %Q, %M) vid namnen i LAD, på knapparna och i en tagglista vid ST">Visa adresser</button>
+      <a class="btn" href="start.html" title="Startsidan med alla sidor">⌂ Start</a>
+    </div>
+  </header>
+
+  <main class="page">
+    <section class="card">
+      <h2>En instruktion i taget</h2>
+      <p class="lead">Instruction List (IL) är en lista med korta instruktioner, en per rad. PLC:n har ett minne som heter <b>ackumulatorn</b>. Varje rad gör något med ackumulatorn: hämtar ett värde, räknar ihop det med ett annat eller lämnar det i en variabel. I Siemens PLC:er heter ackumulatorn för bitar <b>RLO</b>, Result of Logic Operation (resultatet av den logiska operationen).</p>
+      <div class="anatomy del3">
+        <div class="part a1">ANDN</div><div class="part a3">Stopp</div><div class="part a2">(* och inte Stopp *)</div>
+        <div class="what a1"><b>Instruktionen.</b> Vad PLC:n ska göra med ackumulatorn.</div>
+        <div class="what a3"><b>Operanden.</b> Variabeln eller talet som instruktionen använder.</div>
+        <div class="what a2"><b>Kommentar.</b> Står inom (* och *). PLC:n hoppar över den.</div>
+      </div>
+      <p>PLC:n läser raderna uppifrån och ned, i exakt den ordning de står. I IL finns ingen regel om att AND räknas före OR, som i ST. Vill du räkna en del först behövs en parentes.</p>
+      <p class="muted">IL är ett av språken i standarden IEC 61131-3. I Siemens heter det STL, eller AWL på tyska, och använder delvis andra ord (se tabellen längre ned). IL markerades som föråldrat i standarden 2013 och används inte i nya program, men du kan möta det i äldre maskiner. Kolumnen <b>Ackumulator</b> i exemplen visar vad ackumulatorn innehåller efter varje rad. Tryck på knapparna och se hur värdena ändras.</p>
+    </section>
+
+    <div id="exempel" class="stack"></div>
+
+    <section class="card">
+      <h2>Ordlista</h2>
+      <div class="cols">
+        <table class="ord">
+          <tr><th>IL (IEC)</th><th>Siemens STL</th><th>Betyder</th></tr>
+          <tr><td>Ackumulatorn</td><td><code>RLO</code>, <code>ACCU 1</code></td><td>Minnet där raderna räknas. Standarden kallar det <i>aktuellt resultat</i>. Siemens kallar biten <b>RLO</b>, Result of Logic Operation, och har två register för tal, <b>ACCU 1</b> och <b>ACCU 2</b></td></tr>
+          <tr><td><code>LD x</code></td><td><code>A x</code></td><td>Hämta x till ackumulatorn. I STL börjar en ny rad med A</td></tr>
+          <tr><td><code>LDN x</code></td><td><code>AN x</code></td><td>Hämta tvärtom, NOT x</td></tr>
+          <tr><td><code>AND x</code>, <code>ANDN x</code></td><td><code>A x</code>, <code>AN x</code></td><td>Ackumulatorn OCH x, ackumulatorn OCH INTE x</td></tr>
+          <tr><td><code>OR x</code>, <code>ORN x</code></td><td><code>O x</code>, <code>ON x</code></td><td>Ackumulatorn ELLER x, ackumulatorn ELLER INTE x</td></tr>
+          <tr><td><code>ST x</code></td><td><code>= x</code></td><td>Lämna ackumulatorn i x. Skriver både 1 och 0</td></tr>
+          <tr><td><code>S x</code>, <code>R x</code></td><td><code>S x</code>, <code>R x</code></td><td>Sätt x till 1 eller återställ till 0, bara när ackumulatorn är 1</td></tr>
+        </table>
+        <table class="ord">
+          <tr><th>IL (IEC)</th><th>Siemens STL</th><th>Betyder</th></tr>
+          <tr><td><code>AND(</code>, <code>OR(</code></td><td><code>A(</code>, <code>O(</code></td><td>Spara ackumulatorn och börja räkna en ny del</td></tr>
+          <tr><td><code>)</code></td><td><code>)</code></td><td>Räkna ihop delen med det sparade värdet</td></tr>
+          <tr><td><code>CAL t(…)</code></td><td><code>CALL t</code></td><td>Anropa ett funktionsblock: timer (TON, TOF) eller räknare (CTUD)</td></tr>
+          <tr><td><code>LD steg</code><br><code>EQ 10</code></td><td><code>L steg</code><br><code>L 10</code><br><code>==I</code></td><td>Jämför två tal. Ackumulatorn blir 1 om de är lika</td></tr>
+          <tr><td><code>(* text *)</code></td><td><code>// text</code></td><td>Kommentar</td></tr>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Vanliga fel när man skriver IL</h2>
+      <div class="cols">
+        <ul>
+          <li><b>LD saknas.</b> Då räknar raden vidare med det som låg kvar i ackumulatorn från raden ovanför.</li>
+          <li><b>AND räknas inte före OR.</b> IL räknar uppifrån och ned. Använd <code>AND(</code> eller <code>OR(</code> när en del ska räknas för sig.</li>
+          <li><b>En parentes stängs aldrig.</b> Varje <code>AND(</code> och <code>OR(</code> behöver en <code>)</code>.</li>
+        </ul>
+        <ul>
+          <li><b>ST och S blandas ihop.</b> <code>ST</code> skriver ackumulatorn varje varv, både 1 och 0. <code>S</code> skriver bara 1, och bara när ackumulatorn är 1.</li>
+          <li><b>Samma utgång lämnas med ST på två ställen.</b> Den nedersta vinner.</li>
+        </ul>
+      </div>
+      <p>Simulatorn använder ST. Läs LAD-grunder och ST-grunder, där samma exempel visas i ladder och ST.</p>
+    </section>
+  </main>
+
+  <script src="js/larkod.js"></script>
+  <script src="js/stgrunder.js"></script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+/* IO-Link-demo: bygger på grunder.css och profinet.css. */
+.tele div.iol { border-color: #8a5cd6; background: #f4effc; }
+.par { font-size: 13px; margin: 4px 0 2px; }
+.par .muted { display: block; margin-top: 4px; }
+.log { list-style: none; padding: 0; margin: 0; font-size: 12.5px; max-height: 190px; overflow-y: auto; }
+.log li { padding: 3px 6px; border-left: 4px solid #8a5cd6; background: #f4effc; margin-bottom: 3px; border-radius: 3px; }
+.log li.bad { border-color: #d23b3b; background: #fdeeee; }
+.log li.ok { border-color: #22a447; background: #eef8f1; }
+.log time { font-family: var(--mono); color: #5d6a78; margin-right: 6px; }
+
+/* Scenen */
+.m12led.iol { fill: #22c25a; animation: iolblink 1s steps(2) infinite; }
+.m12led.boot { fill: #22c25a; animation: blink 0.25s steps(2) infinite; }
+.m12led.err { fill: #ff3b30; animation: blink 0.6s steps(2) infinite; }
+@keyframes iolblink { 50% { fill: #0f5a2a; } }
+.cable.iol { stroke: #2a3550; }
+.cable.lost { stroke: #6b7b6f; stroke-dasharray: 2 10; }
+.cablehit { fill: none; stroke: transparent; stroke-width: 22; cursor: pointer; }
+.cablehit:hover + .cable, .cablehit:focus-visible + .cable { stroke: #6a7fb0; }
+.pkt.iol rect { rx: 4; }
+.pkt.iol text { font-size: 13px; }
+.pipe { fill: none; stroke: #6f7c88; stroke-width: 12; stroke-linejoin: round; }
+.pipein { fill: none; stroke: #b9c3cc; stroke-width: 6; stroke-linejoin: round; }
+.tank { fill: #dfe7ee22; stroke: #9aa8b6; stroke-width: 6; }
+.water { fill: #3d8fe0; opacity: 0.85; }
+.stream { fill: #5aa9f0; }
+.heater { fill: none; stroke: #5a5f66; stroke-width: 5; stroke-linejoin: round; stroke-linecap: round; }
+.heater.on { stroke: #ff5a2a; filter: drop-shadow(0 0 5px #ff5a2a); }
+.radar { stroke: #9fe3ff; stroke-width: 2; stroke-dasharray: 3 5; }
+.mark { stroke: #ffd23f; stroke-width: 2; stroke-dasharray: 5 3; }
+.marktxt { font: 700 11px "Segoe UI", sans-serif; fill: #ffd23f; }
+.disp { fill: #0f2a1a; stroke: #0a1a10; }
+.disptxt { font: 700 11px var(--mono); fill: #5dff8a; }
+.click { cursor: pointer; }
+.click:hover .hl, .click:focus-visible .hl { stroke: #ffd23f; stroke-width: 3; }

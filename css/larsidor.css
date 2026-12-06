@@ -1,0 +1,199 @@
+/* Lärsidorna ST-grunder och Sekvens. Bygger på grunder.css. */
+.page { max-width: 1560px; margin: 0 auto; padding: 0 14px 24px; display: grid; gap: 14px; }
+.card h2 { margin: 0 0 6px; font-size: 20px; }
+.card h3 { font-size: 16px; margin: 12px 0 4px; }
+.card p { margin: 0 0 8px; }
+.lead { font-size: 17px; }
+.muted { color: var(--muted); }
+code { font-family: var(--mono); background: #e3e8ed; border-radius: 4px; padding: 0 4px; white-space: nowrap; }
+.st .num { color: #9a5b00; }
+a.inline { color: #0b4fa0; }
+
+/* ---- Så är en ST-rad uppbyggd ---- */
+.anatomy { display: grid; grid-template-columns: repeat(4, auto); justify-content: start; gap: 4px 6px; margin: 10px 0 4px; }
+.anatomy .part { font: 700 24px var(--mono); padding: 6px 12px; border-radius: 8px 8px 0 0; text-align: center; white-space: nowrap; }
+.anatomy .what { font-size: 14px; padding: 6px 10px 8px; border-radius: 0 0 8px 8px; max-width: 250px; }
+.a1 { background: #cfe3fb; } .a2 { background: #e3e8ed; } .a3 { background: #d6f0dc; } .a4 { background: #fbe6c2; }
+@media (max-width: 900px) {
+  .anatomy { grid-template-columns: auto 1fr; }
+  .anatomy .part { border-radius: 8px 0 0 8px; font-size: 18px; }
+  .anatomy .what { border-radius: 0 8px 8px 0; max-width: none; }
+}
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 6px 24px; }
+
+/* ---- Ett exempel: text och knappar till vänster, LAD, FBD och ST till höger ---- */
+.ex { display: grid; grid-template-columns: minmax(250px, 330px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 1000px) { .ex { grid-template-columns: minmax(0, 1fr); } }
+.say { background: #fff; border-left: 4px solid #1f6fd0; padding: 6px 10px; border-radius: 0 6px 6px 0; }
+.io { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; align-items: center; }
+.io > span.cap { font-size: 13px; color: var(--muted); width: 100%; margin-bottom: -4px; }
+.inbtn {
+  font: inherit; font-weight: 700; padding: 9px 16px; border-radius: 8px; border: 2px solid #8a96a3;
+  background: #fff; color: var(--ink); cursor: pointer; user-select: none; touch-action: none;
+}
+.inbtn:hover { border-color: #1f6fd0; }
+.inbtn.on { background: #c6efd1; border-color: var(--on); color: #0d5d24; }
+.inbtn small { font-weight: 400; color: var(--muted); margin-left: 6px; }
+.adrtxt, .adrtab { display: none; }
+.visa-adr small.adrtxt { display: inline; font: 400 12px var(--mono); color: var(--muted); margin-left: 8px; }
+.visa-adr table.adrtab { display: table; margin-top: 8px; font-size: 13px; }
+.visa-adr p.adrtab { display: block; }
+.adrtab td:nth-child(2) { font-family: var(--mono); }
+.out { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 8px; background: #e3e8ed; font-weight: 700; }
+.out i { width: 18px; height: 18px; border-radius: 50%; background: #9aa5b1; display: inline-block; }
+.out.on { background: #fff3c4; }
+.out.on i { background: #ffc81a; box-shadow: 0 0 10px #ffc81a; }
+
+.panes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 1400px) { .panes { grid-template-columns: minmax(0, 1fr); } }
+.pane { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px 8px; min-width: 0; }
+.pane h4 { margin: 0 0 4px; font-size: 13px; color: var(--muted); font-weight: 700; letter-spacing: .02em; }
+.pane .draw { overflow-x: auto; min-height: 70px; }
+.pane svg { display: block; max-width: none; }
+.pane .st { font-size: 15px; line-height: 1.8; }
+.pane .pnote { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+/* Ett exempel i taget: raden med Förra, numrerade knappar och Nästa. */
+.exnav {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px; position: sticky; top: 0; z-index: 5;
+  background: var(--card); border-radius: 10px; padding: 8px 12px; box-shadow: 0 4px 14px #0004;
+}
+.exnav .btn { background: #fff; color: var(--ink); border-color: #8a96a3; font-weight: 600; }
+.exnav .btn:hover:not(:disabled) { border-color: #1f6fd0; }
+.exnav .btn:disabled { opacity: .4; cursor: default; }
+.exlista { display: flex; flex-wrap: wrap; gap: 4px; }
+.exflik {
+  font: 700 14px "Segoe UI", sans-serif; width: 34px; height: 34px; border-radius: 50%; cursor: pointer;
+  border: 2px solid #c3ccd5; background: #fff; color: var(--ink);
+}
+.exflik:hover { border-color: #1f6fd0; }
+.exflik.vald { background: #1f6fd0; border-color: #1f6fd0; color: #fff; }
+.exnr { margin-left: auto; color: var(--muted); font-size: 14px; font-weight: 600; }
+.card.ex[hidden] { display: none; }   /* .ex är ett rutnät, så hidden behöver hjälp */
+/* LAD-sidan: ladder stort och ST bredvid. */
+.panes.rutor2 { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+@media (max-width: 1400px) { .panes.rutor2 { grid-template-columns: minmax(0, 1fr); } }
+
+/* IL-sidan: instruktionerna med ackumulatorn efter varje rad. */
+table.il { border-collapse: collapse; font: 15px/1.5 var(--mono); }
+table.il th { font: 700 12px "Segoe UI", sans-serif; color: var(--muted); text-align: left; padding: 0 14px 4px 0; }
+table.il td { padding: 3px 14px 3px 0; white-space: nowrap; }
+table.il td.op { color: #0b4fa0; font-weight: 700; }
+table.il td.cm { color: #2e7d32; font-size: 13px; }
+.akku { display: inline-block; min-width: 30px; text-align: center; border-radius: 4px; padding: 0 6px; background: #e3e8ed; font-weight: 700; }
+.akku.on { background: #c6efd1; color: #0d5d24; }
+.akku.tom { background: transparent; }
+.anatomy.del3 { grid-template-columns: repeat(3, auto); }
+.anatomy.del5 { grid-template-columns: repeat(5, auto); }
+@media (max-width: 900px) { .anatomy.del3, .anatomy.del5 { grid-template-columns: auto 1fr; } }
+
+/* Ritningarna */
+.nm { font: 700 13px var(--mono); fill: #1d2733; }
+.sm { font: 12px var(--mono); fill: #5d6a78; }
+.gate { font: 700 15px "Segoe UI", sans-serif; fill: #1d2733; }
+.w.dim { stroke: #c3cbd3; }
+.bar { fill: var(--on); }
+.barbg { fill: #e3e8ed; }
+
+/* Ordlista */
+table.ord { width: 100%; border-collapse: collapse; font-size: 14px; }
+table.ord th, table.ord td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.ord td:first-child { white-space: nowrap; }
+
+/* ---- Sekvenssidan ---- */
+.seq { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(340px, 1fr); gap: 14px; align-items: start; }
+@media (max-width: 1150px) { .seq { grid-template-columns: minmax(0, 1fr); } }
+.stack { display: grid; gap: 14px; min-width: 0; }
+#bana { display: block; width: 100%; height: auto; user-select: none; }
+.knappar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 4px 4px; }
+.knappar .btn { font-size: 15px; }
+.knappar .btn:disabled { opacity: .45; cursor: default; }
+.startbtn {
+  font: 700 15px "Segoe UI", sans-serif; width: 78px; height: 78px; border-radius: 50%; cursor: pointer;
+  background: radial-gradient(circle at 35% 30%, #2f8f49, #0f5422); color: #e6f2e9; border: 4px solid #8a96a3;
+  box-shadow: 0 5px 0 #062e11; user-select: none; touch-action: none;
+}
+/* Intryckt: knappen sjunker ner och lyser, så att skillnaden mot vila syns tydligt. */
+.startbtn.on {
+  transform: translateY(4px); color: #fff; border-color: #fff;
+  background: radial-gradient(circle at 35% 30%, #8dffab, #25c152);
+  box-shadow: 0 1px 0 #062e11, 0 0 22px #4dff86;
+}
+.chk select { font: inherit; padding: 3px 4px; border-radius: 4px; }
+.chk { color: #c9d4de; display: inline-flex; gap: 6px; align-items: center; }
+.sig { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 8px 4px 2px; align-items: center; color: #c9d4de; font-size: 13px; }
+.chip { font: 700 13px var(--mono); padding: 3px 9px; border-radius: 12px; background: #2c3a48; color: #c9d4de; border: 1px solid #4a5b6c; }
+.chip.on { background: var(--on); color: #fff; border-color: #7be09a; }
+.nu { font-size: 17px; border-left: 6px solid #1f6fd0; }
+.nu.stuck { border-left-color: var(--live); background: #fdeceb; }
+.nu b.steg { display: inline-block; background: var(--on); color: #fff; border-radius: 6px; padding: 0 8px; }
+.nu.stuck b.steg { background: var(--live); }
+
+#graph { display: block; width: 100%; height: auto; max-height: 620px; }
+.gstep { fill: #fff; stroke: #1d2733; stroke-width: 2.5; transition: fill .25s; }
+.gstep.on { fill: #bff0cb; stroke: var(--on); stroke-width: 4; }
+.gact { fill: #f4f6f8; stroke: #8a96a3; stroke-width: 1.5; transition: fill .25s; }
+.gact.on { fill: #fff3c4; stroke: #c99a00; }
+.gline { stroke: #1d2733; stroke-width: 2.5; fill: none; }
+.gbar { stroke: #1d2733; stroke-width: 6; transition: stroke .2s; }
+.gbar.armed { stroke: #e08a00; animation: vanta 1s ease-in-out infinite; }
+@keyframes vanta { 50% { stroke: #ffd27a; } }
+.gt { font: 700 15px "Segoe UI", sans-serif; fill: #1d2733; }
+.gs { font: 13px "Segoe UI", sans-serif; fill: #5d6a78; }
+.gterm { font: 700 14px var(--mono); fill: #8a96a3; }
+.gterm.ok { fill: #0d7a2c; }
+.gterm.no { fill: #b3261e; }
+.gtrans.sover { opacity: .6; }
+
+.stl { font: 15px/1.85 var(--mono); white-space: pre; margin: 0; overflow-x: auto; }
+.stl .ln { display: block; padding: 0 6px; border-radius: 5px; border-left: 4px solid transparent; }
+.stl .ln.aktiv { background: #e6f7ea; border-left-color: var(--on); }
+.stl .cm { color: #2e7d32; }
+.stl .tok { padding: 1px 0; }
+.regler { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
+.regel { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; }
+.regel b.n { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #1f6fd0; color: #fff; margin-right: 6px; }
+
+/* ---- EPLAN-sidan ---- */
+.page.bred { max-width: 1900px; }
+.eplan { display: grid; grid-template-columns: minmax(0, 3.2fr) minmax(280px, 1fr); gap: 14px; align-items: start; }
+@media (max-width: 1100px) { .eplan { grid-template-columns: minmax(0, 1fr); } }
+.bladram { border: 1px solid var(--line); border-top: none; background: #dfe4e9; padding: 10px; overflow-x: auto; }
+#blad { display: block; width: 100%; min-width: 760px; height: auto; background: #fff; box-shadow: 0 2px 8px #0003; }
+.bladval { margin-top: 6px; }
+.el { stroke: #111; stroke-width: 1; fill: none; }
+.eram { stroke: #111; stroke-width: 1.4; fill: none; }
+.ebox { stroke: #111; stroke-width: 1; fill: #fff; }
+.edash { stroke: #111; stroke-width: 1; fill: none; stroke-dasharray: 7 4; }
+.edashl { stroke: #111; stroke-width: 1; stroke-dasharray: 5 3; }
+.epin { stroke: #111; stroke-width: 1; fill: #fff; }
+.et { font: 10.5px "Segoe UI", Tahoma, sans-serif; fill: #111; }
+.eb { font: 12.5px "Segoe UI", Tahoma, sans-serif; fill: #111; }
+.es { font: 8px "Segoe UI", Tahoma, sans-serif; fill: #111; }
+text.ex { font: 7.4px "Segoe UI", Tahoma, sans-serif; fill: #111; }   /* bara i EPLAN-bladet, inte exempelkorten (.card.ex) */
+.ea { font: 8.5px "Segoe UI", Tahoma, sans-serif; fill: #111; }
+.elogo { font: 700 15px "Segoe UI", sans-serif; fill: #111; letter-spacing: -.3px; }
+.emark { fill: #ffb30033; stroke: #e08a00; stroke-width: 2; pointer-events: none; }
+.epunkt { cursor: pointer; outline: none; }
+.epunkt circle { fill: #1f6fd0; stroke: #fff; stroke-width: 2; }
+.epunkt text { font: 700 12px "Segoe UI", sans-serif; fill: #fff; pointer-events: none; }
+.epunkt:hover circle, .epunkt:focus circle { fill: #0b4fa0; }
+.epunkt.vald circle { fill: #e08a00; }
+.sida { display: grid; gap: 10px; }
+.forkl { background: #fff; border: 1px solid var(--line); border-left: 6px solid #e08a00; border-radius: 8px; padding: 10px 14px; min-height: 150px; font-size: 16px; }
+.forkl h3 { margin: 0 0 6px; font-size: 18px; }
+.forkl .nr, .pbtn b { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #1f6fd0; color: #fff; font-size: 13px; margin-right: 8px; flex: none; }
+.forkl .nr { background: #e08a00; }
+.knappar.ljus { margin: 0; }
+.plista { display: grid; gap: 4px; }
+.pbtn { display: flex; align-items: center; font: inherit; text-align: left; padding: 5px 8px; border-radius: 6px; border: 1px solid var(--line); background: #fff; cursor: pointer; color: var(--ink); }
+.pbtn:hover { border-color: #1f6fd0; }
+.pbtn.vald { background: #fff3d6; border-color: #e08a00; }
+.pbtn.vald b { background: #e08a00; }
+.anatomy.namn3 { grid-template-columns: repeat(3, auto); }
+@media (max-width: 900px) { .anatomy.namn3 { grid-template-columns: auto 1fr; } }
+.kedja { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 6px 0 12px; }
+.led { background: #fff; border: 1px solid var(--line); border-top: 5px solid #1f6fd0; border-radius: 8px; padding: 8px 12px; }
+.led b { display: block; margin-bottom: 2px; }
+.fraga { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; margin: 6px 0; }
+.fraga summary { cursor: pointer; font-weight: 700; }
+.fraga p { margin: 8px 0 2px; }
