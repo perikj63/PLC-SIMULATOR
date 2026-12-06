@@ -1,7 +1,7 @@
 ﻿# PLC-simulator
 
-TransportÃ¶r 1 i robotcellen, styrd med Structured Text i webblÃ¤saren.
+Transportör 1 i robotcellen, styrd med Structured Text i webbläsaren.
 
-Ã–ppna https://perikj63.github.io/PLC-SIMULATOR/start.html
+Öppna https://perikj63.github.io/PLC-SIMULATOR/start.html
 
-Det hÃ¤r repot genereras automatiskt. Ã„ndra inte hÃ¤r.
+Det här repot genereras automatiskt. Ändra inte här.
