@@ -664,20 +664,43 @@
   upd.push(() => phEls.forEach((r, k) => r.classList.toggle('active', plc.phase === k)));
 
   // Processavbilderna: det programmet ser och det programmet har räknat ut.
+  // De är dolda från början, så att PLC:n inte blir rörig, och visas med en
+  // knapp på PLC:n. Valet sparas i webbläsaren.
+  const pbild = el('g', { class: 'pbild' }, svg);
   function bits(y, title, list, src, cls) {
-    el('text', { x: 610, y, class: 'psub', 'text-anchor': 'middle' }, svg, title);
+    el('text', { x: 610, y, class: 'psub', 'text-anchor': 'middle' }, pbild, title);
     list.forEach((a, k) => {
       const x = 527 + k * 21;
-      const r = el('rect', { x, y: y + 6, width: 18, height: 20, rx: 3, class: 'pbit ' + cls }, svg);
-      el('text', { x: x + 9, y: y + 21, class: 'pbtxt', 'text-anchor': 'middle' }, svg, '.' + k);
+      const r = el('rect', { x, y: y + 6, width: 18, height: 20, rx: 3, class: 'pbit ' + cls }, pbild);
+      el('text', { x: x + 9, y: y + 21, class: 'pbtxt', 'text-anchor': 'middle' }, pbild, '.' + k);
       el('title', {}, r, `%${a} i processavbilden`);
       on(r, () => src()[a]);
     });
   }
-  bits(270, 'Processavbild ingångar (PII)', IN, () => plc.pii, 'i');
-  bits(330, 'Processavbild utgångar (PIQ)', OUT, () => plc.piq, 'q');
+  bits(316, 'Processavbild ingångar (PII)', IN, () => plc.pii, 'i');
+  bits(376, 'Processavbild utgångar (PIQ)', OUT, () => plc.piq, 'q');
 
-  const info = el('text', { x: 534, y: 396, class: 'psub' }, svg);
+  const pKnapp = el('g', { class: 'pknapp', role: 'button', tabindex: 0 }, svg);
+  el('rect', { x: 532, y: 262, width: 156, height: 28, rx: 14, class: 'ph' }, pKnapp);
+  const pKnappTxt = el('text', { x: 610, y: 281, class: 'phtxt', 'text-anchor': 'middle' }, pKnapp);
+  el('title', {}, pKnapp, 'Visa eller dölj processavbilden: kopian av ingångarna (PII) som programmet läser, och utgångarna (PIQ) som programmet räknar ut');
+  function visaPbild(v) {
+    pbild.setAttribute('display', v ? '' : 'none');
+    pKnappTxt.textContent = v ? '▴ Dölj processavbild' : '▾ Visa processavbild';
+    pKnapp.setAttribute('aria-pressed', String(v));
+    try { localStorage.setItem('grunder.pbild', v ? '1' : '0'); } catch (e) { /* utan lagring fungerar sidan ändå */ }
+  }
+  const växlaPbild = () => visaPbild(pbild.getAttribute('display') === 'none');
+  pKnapp.addEventListener('click', växlaPbild);
+  pKnapp.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); växlaPbild(); } });
+  let pbildSparad = false;
+  try { pbildSparad = localStorage.getItem('grunder.pbild') === '1'; } catch (e) { /* se ovan */ }
+  visaPbild(pbildSparad);
+
+  // Förklaringen till cykeln står längst ned på PLC:n. Sista raden ligger på
+  // samma höjd oavsett hur många rader texten har.
+  const INFO_BOTTEN = 628;
+  const info = el('text', { x: 534, y: INFO_BOTTEN, class: 'psub' }, svg);
   const INFO = {
     stop: 'STOP: programmet körs\ninte. Alla utgångar\när 0.',
     run: 'Cykeln går runt ca 50\ngånger per sekund.\nSlå på Slow motion för\natt se varje steg.',
@@ -691,7 +714,9 @@
     if (k === infoKey) return;
     infoKey = k;
     info.textContent = '';
-    INFO[k].split('\n').forEach((line, n) => el('tspan', { x: 534, dy: n ? 17 : 0 }, info, line));
+    const rader = INFO[k].split('\n');
+    info.setAttribute('y', INFO_BOTTEN - (rader.length - 1) * 17);
+    rader.forEach((line, n) => el('tspan', { x: 534, dy: n ? 17 : 0 }, info, line));
     info.setAttribute('style', 'font-size:13px');
   });
 

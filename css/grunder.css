@@ -147,6 +147,12 @@ h3 { margin: 6px 0; font-size: 15px; }
 .ph { fill: #34495e; stroke: #1b2632; stroke-width: 1; }
 .ph.active { fill: #1f6fd0; }
 .phtxt { font: 700 11px "Segoe UI", sans-serif; fill: #fff; }
+/* Knappen på PLC:n som visar och döljer processavbilden */
+.pknapp { cursor: pointer; }
+.pknapp .ph { fill: #1b2632; stroke: #8fa2b5; stroke-dasharray: 4 3; }
+.pknapp:hover .ph, .pknapp:focus-visible .ph { fill: #2a3d50; stroke: #cfd8e1; }
+.pknapp[aria-pressed="true"] .ph { stroke-dasharray: none; }
+.pknapp:focus { outline: none; }
 .pbit { fill: #24303b; stroke: #0f1820; }
 .pbit.on { fill: #22a447; }
 .pbtxt { font: 700 11px var(--mono); fill: #fff; }

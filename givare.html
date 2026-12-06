@@ -20,7 +20,16 @@
   </header>
 
   <main class="page">
-    <section class="card">
+    <!-- Givarval: bara en givartyp visas åt gången, så att de andra inte stör.
+         Flikarna byggs av js/givare.js från avsnitten med data-givare. -->
+    <nav class="givval" id="givval" aria-label="Välj givartyp">
+      <div class="grupp"><span class="gnamn">Grunder</span><div class="gflikar" role="tablist" data-grupp="grunder"></div></div>
+      <div class="grupp"><span class="gnamn">Digitala</span><div class="gflikar" role="tablist" data-grupp="digital"></div></div>
+      <div class="grupp"><span class="gnamn">Analoga</span><div class="gflikar" role="tablist" data-grupp="analog"></div></div>
+      <div class="grupp"><span class="gnamn">Mer</span><div class="gflikar" role="tablist" data-grupp="mer"></div></div>
+    </nav>
+
+    <section class="card" id="vad" data-givare="Vad gör en givare?" data-grupp="grunder">
       <h2>Vad gör en givare?</h2>
       <p class="lead">En givare känner av något i verkligheten och gör om det till en elektrisk signal som PLC:n kan läsa. Utan givare vet PLC:n ingenting om maskinen: var paletten är, om cylindern är ute eller hur varmt vattnet är.</p>
       <div class="tva">
@@ -55,12 +64,10 @@
           <p>Signalen är en ström, <b>4–20 mA</b>, eller en spänning, <b>0–10 V</b>. Analogkortet gör om den till ett heltal, hos Siemens <b>0–27648</b>, på ett ord som <code>%IW64</code>, av typen <code>INT</code>. Skalan till höger visar talet: 4 mA blir 0, 12 mA blir 13824 och 20 mA blir 27648.</p>
         </div>
       </div>
-      <p class="muted">Många givare finns också med <b>IO-Link</b>. Då skickar givaren både sitt värde och diagnos digitalt över samma tre trådar. Se IO-Link-demon. Prova givarna nedanför: dra i reglagen och se när PLC-ingången blir 1.</p>
+      <p class="muted">Många givare finns också med <b>IO-Link</b>. Då skickar givaren både sitt värde och diagnos digitalt över samma tre trådar. Se IO-Link-demon. Välj en givare i raden ovanför och prova den: dra i reglagen och se när PLC-ingången blir 1.</p>
     </section>
 
-    <h2 class="rubrik">Digitala givare</h2>
-
-    <section class="card ex">
+    <section class="card ex" id="induktiv" data-givare="Induktiv" data-grupp="digital">
       <div>
         <h2>Induktiv givare</h2>
         <p>Känner av <b>metall</b> utan att röra den. Givaren gör ett magnetfält framför den aktiva ytan. När metall kommer in i fältet ändras det, och givaren slår till. Den är tålig, klarar smuts och olja och har inga rörliga delar.</p>
@@ -87,7 +94,7 @@
       </div>
     </section>
 
-    <section class="card ex">
+    <section class="card ex" id="kapacitiv" data-givare="Kapacitiv" data-grupp="digital">
       <div>
         <h2>Kapacitiv givare</h2>
         <p>Känner av <b>nästan allt</b>: metall, vatten, plast, trä, socker och granulat. Den märker att materialet framför den ändrar ett elektriskt fält. Den kan till och med känna av vätskan genom en tankvägg av plast.</p>
@@ -113,7 +120,7 @@
       </div>
     </section>
 
-    <section class="card ex">
+    <section class="card ex" id="optisk" data-givare="Optisk" data-grupp="digital">
       <div>
         <h2>Optisk givare</h2>
         <p>Använder <b>ljus</b>, oftast rött eller infrarött. Den känner av föremål av nästan alla material och på längre avstånd än induktiva och kapacitiva givare. Det finns tre vanliga sorter.</p>
@@ -145,7 +152,7 @@
       </div>
     </section>
 
-    <section class="card ex">
+    <section class="card ex" id="cylinder" data-givare="Cylindergivare" data-grupp="digital">
       <div>
         <h2>Magnetisk cylindergivare</h2>
         <p>Känner av en <b>magnet</b>. Kolven i en pneumatisk cylinder har en magnetring, och givarna sitter i ett spår utanpå cylindern. Givaren ser alltså kolven genom aluminiumröret, utan hål och utan att röra den.</p>
@@ -170,7 +177,7 @@
       </div>
     </section>
 
-    <section class="card ex">
+    <section class="card ex" id="ljusrida" data-givare="Ljusridå" data-grupp="digital">
       <div>
         <h2>Ljusridå</h2>
         <p>En ljusridå är en <b>säkerhetsgivare</b>: många ljusstrålar bredvid varandra mellan en sändare och en mottagare. Den skyddar en öppning in till en maskin, till exempel in till roboten. Bryts en enda stråle ska maskinen stanna direkt.</p>
@@ -207,7 +214,7 @@
       </div>
     </section>
 
-    <section class="card">
+    <section class="card" id="fler" data-givare="Fler" data-grupp="digital">
       <h2>Fler digitala givare</h2>
       <table class="ord">
         <tr><th>Givare</th><th>Känner av</th><th>Bra att veta</th></tr>
@@ -217,9 +224,7 @@
       </table>
     </section>
 
-    <h2 class="rubrik">Analoga givare</h2>
-
-    <section class="card ex">
+    <section class="card ex" id="tryck" data-givare="Tryck 4–20 mA" data-grupp="analog">
       <div>
         <h2>Tryckgivare 4–20 mA</h2>
         <p>Mäter trycket i tryckluften, 0–10 bar. Givaren skickar en ström: <b>4 mA vid 0 bar</b> och <b>20 mA vid 10 bar</b>. Analogkortet i PLC:n gör om strömmen till ett tal mellan 0 och 27648.</p>
@@ -242,7 +247,7 @@
       </div>
     </section>
 
-    <section class="card ex">
+    <section class="card ex" id="pt100" data-givare="Temperatur PT100" data-grupp="analog">
       <div>
         <h2>Temperaturgivare PT100</h2>
         <p>En PT100 är ett motstånd av platina. Det är <b>100 Ω vid 0 °C</b>, och motståndet ökar med ungefär 0,385 Ω för varje grad. Analogkortet mäter motståndet och räknar ut temperaturen.</p>
@@ -264,7 +269,7 @@
       </div>
     </section>
 
-    <section class="card">
+    <section class="card" id="koppla" data-givare="Så kopplas en givare" data-grupp="mer">
       <h2>Så kopplas en givare</h2>
       <div class="cols">
         <div>
@@ -285,7 +290,7 @@
       </div>
     </section>
 
-    <section class="card">
+    <section class="card" id="valja" data-givare="Vilken givare skulle du välja?" data-grupp="mer">
       <h2>Vilken givare skulle du välja?</h2>
       <details class="fraga"><summary>1. Du vill veta att en palett av stål står på plats vid ett stopp.</summary><p>En <b>induktiv</b> givare. Den känner av metallen utan att röra den och tål smuts. Så är det gjort på Transportör 1.</p></details>
       <details class="fraga"><summary>2. Du vill veta när en plasttank med vatten är nästan full, utan att borra hål i den.</summary><p>En <b>kapacitiv</b> givare utanpå tanken. Den känner av vattnet genom plastväggen.</p></details>

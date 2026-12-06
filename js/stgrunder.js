@@ -790,16 +790,30 @@
     nav.querySelector('.exlista').appendChild(b);
     return b;
   });
+  // Avsnitt med data-flik, till exempel ordlistan på LAD-sidan, får en egen knapp
+  // efter exemplen. Väljs knappen visas avsnittet i stället för exemplen.
+  const extra = [...document.querySelectorAll('section[data-flik]')];
+  for (const s of extra) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'exflik ord'; b.textContent = s.dataset.flik;
+    b.setAttribute('role', 'tab');
+    b.addEventListener('click', () => visaEx(all.length + extra.indexOf(s)));
+    nav.querySelector('.exlista').appendChild(b);
+    flikar.push(b);
+  }
+  const antal = all.length + extra.length;
   const NYCKEL = 'larsida.' + SIDA + '.ex';
   let aktiv = 0;
   function visaEx(i, rulla = true) {
-    aktiv = Math.max(0, Math.min(all.length - 1, i));
+    aktiv = Math.max(0, Math.min(antal - 1, i));
     all.forEach((item, j) => { item.card.hidden = j !== aktiv; });
+    extra.forEach((s, j) => { s.hidden = all.length + j !== aktiv; });
     flikar.forEach((b, j) => { b.classList.toggle('vald', j === aktiv); b.setAttribute('aria-selected', String(j === aktiv)); });
     förra.disabled = aktiv === 0;
-    nästaKnapp.disabled = aktiv === all.length - 1;
-    nav.querySelector('#exNr').textContent = `Exempel ${aktiv + 1} av ${all.length}`;
-    history.replaceState(null, '', '#ex' + (aktiv + 1));
+    nästaKnapp.disabled = aktiv === antal - 1;
+    const ex = aktiv < all.length;
+    nav.querySelector('#exNr').textContent = ex ? `Exempel ${aktiv + 1} av ${all.length}` : extra[aktiv - all.length].dataset.flik;
+    history.replaceState(null, '', '#' + (ex ? 'ex' + (aktiv + 1) : extra[aktiv - all.length].id));
     try { localStorage.setItem(NYCKEL, String(aktiv)); } catch (e) { /* utan lagring fungerar sidan ändå */ }
     if (rulla && nav.getBoundingClientRect().top < 0) nav.scrollIntoView({ block: 'start' });
   }
@@ -812,8 +826,9 @@
     else if (e.key === 'ArrowLeft') { e.preventDefault(); visaEx(aktiv - 1); }
   });
   const frånAdress = /^#ex(\d+)$/.exec(location.hash);
-  let start = frånAdress ? +frånAdress[1] - 1 : 0;
-  if (!frånAdress) { try { start = +(localStorage.getItem(NYCKEL) || 0); } catch (e) { /* se ovan */ } }
+  const avsnittIAdress = extra.findIndex((s) => '#' + s.id === location.hash);
+  let start = frånAdress ? +frånAdress[1] - 1 : all.length + avsnittIAdress;
+  if (!frånAdress && avsnittIAdress < 0) { try { start = +(localStorage.getItem(NYCKEL) || 0); } catch (e) { /* se ovan */ } }
   visaEx(start, false);
 
   let last = performance.now();

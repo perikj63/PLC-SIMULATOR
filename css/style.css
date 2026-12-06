@@ -442,6 +442,13 @@ code { font-family: var(--mono); }
 
 /* ---- Robotar och vision, uppifrån ---- */
 :is(#plant, #trp2Svg) .robot-plate { fill: #b9c0c7; stroke: #7a8693; }
+:is(#plant, #trp2Svg) .r6-flange { fill: #4a5058; stroke: #23272c; stroke-width: 2; }
+:is(#plant, #trp2Svg) .r6-bolt { fill: #9aa1a8; }
+:is(#plant, #trp2Svg) .r6-body { fill: #f4f5f6; stroke: #2e353d; stroke-width: 2.5; }
+:is(#plant, #trp2Svg) .r6-dark { fill: #3a3f45; stroke: #1d2024; stroke-width: 1.5; }
+:is(#plant, #trp2Svg) .r6-joint { fill: #d5dade; stroke: #2e353d; stroke-width: 2; }
+:is(#plant, #trp2Svg) .r6-cable { stroke: #23272c; stroke-width: 4; stroke-linecap: round; }
+:is(#plant, #trp2Svg) .robot.busy .r6-body { fill: #fff6d6; }
 :is(#plant, #trp2Svg) .robot-base { fill: #f2f3f4; stroke: #2e353d; stroke-width: 2; }
 :is(#plant, #trp2Svg) .robot-link-o { stroke: #2e353d; stroke-linecap: round; }
 :is(#plant, #trp2Svg) .robot-link { stroke: #f2f3f4; stroke-linecap: round; }
@@ -578,6 +585,8 @@ code { font-family: var(--mono); }
 
 /* Översikt cell, som HMI-bilden */
 #hv-oversikt { background: #c9cccf; }
+/* Simulatorns toppfält på Översikt cell, kant i kant med bilden. */
+#hv-oversikt > .top { margin: -8px -10px 8px; }
 .ov-top { display: flex; align-items: center; gap: 20px; }
 .ov-title { flex: 1; text-align: center; font-size: 26px; margin: 4px 0; padding-left: 360px; }
 .ov-flow { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border: 2px solid #6c737a; background: #d9dcdf; }
@@ -593,17 +602,6 @@ code { font-family: var(--mono); }
 .ov-arrow.right.blue { border-left-color: #1e78e6; }
 .ov-arrow.left.pressed { border-right-color: #0d4a99; }
 .ov-arrow.right.pressed { border-left-color: #0d4a99; }
-/* På Givarlayout Transportör 1 ligger valet i det tomma bandet mellan
-   rubriken och namnrutorna. Lägena är i procent, så att det följer med när
-   ritningen skalas. */
-#hv-givare { position: relative; container-type: inline-size; }
-.gv-flow { position: absolute; top: 1cqw; left: 55.2%; font-size: 0.8cqw; gap: 0.6em; padding: 0.3em 0.6em; }
-.gv-flow .ov-flowname { font-size: 1em; }
-/* Knappen Visa/Dölj namnrutor, under rubriken till vänster. */
-.gv-flow .ov-flowbox { font-size: 1em; padding: 0.4em 0.9em; min-width: 7em; }
-.gv-flow .ov-arrow { border-top-width: 1.1em; border-bottom-width: 1.1em; }
-.gv-flow .ov-arrow.left { border-right-width: 1.6em; }
-.gv-flow .ov-arrow.right { border-left-width: 1.6em; }
 .ov { display: grid; grid-template-columns: 170px 1fr; gap: 10px; align-items: start; }
 .ov-side { display: flex; flex-direction: column; gap: 12px; padding-top: 30px; }
 .ov-head { font-weight: 700; font-size: 15px; margin-bottom: 16px; }
@@ -611,44 +609,53 @@ code { font-family: var(--mono); }
 .ov-unit span:first-child { text-align: right; }
 .ov-led { width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 2px solid #6c737a; }
 .ov-led.on { background: #c9cccf; border: 3px solid #2ec42a; }
-.ov-svg { width: 100%; height: auto; display: block; }
-.ov-fence { stroke: #8a9096; stroke-width: 5; }
-.ov-gate { stroke-width: 12; stroke: #44e030; }
-.ov-gate.warn { stroke: #f5c400; }
-.ov-gate.bad { stroke: #e0202a; }
-.ov-mag { fill: #f2f3f4; stroke: #7d858d; stroke-width: 2; }
-.ov-mag.dark { fill: #3a3d42; }
-.ov-table { fill: #f2f3f4; stroke: #c9b26b; stroke-width: 3; }
-.ov-table-bar { stroke: #3a3d42; stroke-width: 6; }
-.ov-magname { font: 700 18px Arial, sans-serif; fill: #6c737a; pointer-events: none; }
-.ov-rack { stroke: #3a3d42; stroke-width: 3; }
-.ov-belt { fill: #7d84a8; stroke: #3a3f55; stroke-width: 2; }
-.ov-belt-seg { stroke: #3a3f55; stroke-width: 1.5; }
-.ov-belt2 { fill: none; stroke: #6c737a; stroke-width: 22; }
-.ov-belt2-mid { fill: none; stroke: #e6e8ea; stroke-width: 12; }
-.ov-pallet2 { fill: #c3c8cd; stroke: #6c737a; }
-.ov-trp3 { fill: #2a3d9a; stroke: #1a2560; }
-.ov-portal rect, .ov-portal line { fill: none; stroke: #f2f3f4; stroke-width: 14; opacity: 0.85; }
-.ov-portal rect { stroke: #f2f3f4; filter: drop-shadow(0 0 1px #555); }
-.ov-laser { fill: #e0202a; fill-opacity: 0.15; stroke: #e0202a; stroke-width: 2; stroke-dasharray: 6 4; }
-.ov-motor { fill: #c9b26b; stroke: #6b5a1e; stroke-width: 2; }
-.ov-motor.on { fill: #44e030; stroke: #1e7a2c; }
-.ov-m { font: 700 14px Arial, sans-serif; pointer-events: none; }
-.ov-robot { fill: #f7f8f9; stroke: #3a3d42; stroke-width: 2; }
-.ov-robot-j { fill: #e2e5e8; stroke: #3a3d42; stroke-width: 2; }
-.ov-arm { stroke: #3a3d42; stroke-width: 16; stroke-linecap: round; fill: none; }
-.ov-arm.thin { stroke-width: 9; }
-.ov-tool { fill: #e07b00; stroke: #7a4300; }
-.ov-robot-g.busy .ov-robot { fill: #ffe066; }
-.ov-name { font: 700 20px Arial, sans-serif; fill: #2a2ad0; }
-.ov-pointer { stroke: #2a2ad0; stroke-width: 2.5; }
-.ov-pallet rect { fill: #9ea4c4; stroke: #3a3f55; stroke-width: 2; }
-.ov-pallet.box rect { fill: #1b1d21; }
-.ov-pallet.ok rect { fill: #22a447; }
-.ov-pallet.fel rect { fill: #d23b3b; }
-.ov-pallet.lifted rect { stroke: #1f6fd0; stroke-width: 4; }
-.ov-pallet text { font: 700 18px Arial, sans-serif; fill: #fff; }
-.ov-pallet.empty text { fill: #1a1a1a; }
+/* Hela maskinen på Översikt cell: Transportör 2 binds ihop med änden vid Robot 2. */
+.ov-plant { min-width: 0; }
+.plant-wrap.in-ov #plant :is(.trp1-head, .trp2, .count, .robot.ov-small) { display: none; }
+.plant-wrap:not(.in-ov) #plant .robot.ov-big { display: none; }
+/* Översikt cell som HMI-bilden: namnrutorna bara med knappen Visa givarnas namn. */
+.plant-wrap.in-ov:not(.show-names) #plant :is(.labels, .t2-callout, .ov-trp2-part > .title, .ov-trp2-part > .subtitle) { display: none; }
+.plant-wrap:not(.in-ov) .ov-names-btn { display: none; }
+#plant .ov-fence { stroke: #8a9096; stroke-width: 5; }
+#plant .ov-mag { fill: #eef0f2; stroke: #7d858d; stroke-width: 2; }
+#plant .ov-mag.dark { fill: #3a3d42; }
+#plant .ov-table { fill: #f2f3f4; stroke: #c9b26b; stroke-width: 3; }
+#plant .ov-table-bar { stroke: #3a3d42; stroke-width: 6; }
+#plant .ov-rack { stroke: #3a3d42; stroke-width: 3; }
+#plant .ov-gate { stroke-width: 12; stroke: #44e030; }
+#plant .ov-rtable { fill: #c4c9cf; stroke: #8a9096; stroke-width: 1.5; }
+#plant .ov-guard { cursor: pointer; }
+#plant .ov-hit { stroke: transparent; stroke-width: 34; }
+#plant .ov-gate.open { stroke: #e0202a; stroke-dasharray: 10 8; stroke-width: 6; }
+#plant .ov-open-txt { font: 700 18px Arial, sans-serif; fill: #e0202a; pointer-events: none; }
+#plant .ov-gpanel { cursor: pointer; }
+#plant .ov-gpanel.blink circle { animation: ov-blink 0.8s steps(1) infinite; }
+@keyframes ov-blink { 50% { fill: #9cc4ff; } }
+#plant .ov-eden { fill: #ffd400; stroke: #3a3d42; stroke-width: 1.5; }
+#plant .ov-handle { fill: #3a3d42; }
+#plant .ov-gbox { fill: #e6e8ea; stroke: #3a3d42; stroke-width: 2; }
+#plant .ov-white { fill: #fff; stroke: #3a3d42; stroke-width: 2; }
+#plant .ov-blue { fill: #1e5fd0; stroke: #0d3a85; stroke-width: 2; }
+#plant .ov-gpanel circle { fill: #1e5fd0; stroke: #0d3a85; stroke-width: 2; }
+#plant .ov-curtain { stroke-width: 9; stroke: #44e030; stroke-dasharray: 4 5; }
+#plant :is(.ov-gate, .ov-curtain).warn { stroke: #f5c400; }
+#plant :is(.ov-gate, .ov-curtain).bad { stroke: #e0202a; }
+#plant .ov-ns circle { fill: #e0202a; stroke: #f5c400; stroke-width: 3; }
+#plant .ov-ns text { font: 700 7px Arial, sans-serif; fill: #fff; pointer-events: none; }
+#plant .ov-ns.on circle { stroke: #fff; filter: drop-shadow(0 0 6px #e0202a); }
+#plant .ov-magname { font: 700 18px Arial, sans-serif; fill: #6c737a; pointer-events: none; }
+:is(#trp2Svg, #plant) .t2-mag-frame { fill: #f2f3f4; stroke: #7d858d; stroke-width: 1.5; }
+:is(#trp2Svg, #plant) .t2-slot { fill: #fff; stroke: #9aa3ad; }
+:is(#trp2Svg, #plant) .t2-slot.full { fill: #2f6fd0; stroke: #1c4a91; }
+:is(#trp2Svg, #plant) .t2-arm { stroke: #3a3d42; stroke-width: 7; stroke-linecap: round; }
+:is(#trp2Svg, #plant) .t2-tool { fill: #e07b00; stroke: #7a4300; }
+/* Givarlayout Transportör 1 visar bara givarna, som HMI:n i cellen: inga
+   paletter, robotar, Transportör 2 och 3 eller detaljbilder. */
+.plant-wrap.sensors-only #plant :is(.pallet-layer, .robot, .camera, .trp2, .trp3, .cognex, .laser-glow, .count, .stop-note),
+.plant-wrap.sensors-only :is(.plant-tools, .stop-detail) { display: none !important; }
+.plant-wrap.sensors-only #plant .strand { fill: #4a5563; }
+.plant-wrap.sensors-only #plant .strand-marks { stroke: #c9d1d9; stroke-width: 3; stroke-dashoffset: 0; }
+.ov-count { margin-top: 14px; font-size: 12px; line-height: 1.5; color: #2b2f33; max-width: 170px; }
 
 /* Startvillkor */
 .sv-list { display: flex; flex-direction: column; gap: 3px; max-width: 900px; }
@@ -780,31 +787,31 @@ code { font-family: var(--mono); }
 /* Givarlayout Transportör 2 */
 #hv-trp2 { padding: 0; position: relative; container-type: inline-size; }
 #trp2Svg { display: block; width: 100%; height: auto; background: #fbfcfd; }
-#trp2Svg .t2-frame { fill: none; stroke: #1c2a6b; stroke-width: 34; stroke-linejoin: round; }
-#trp2Svg .t2-belt { fill: none; stroke: #4a5563; stroke-width: 30; stroke-linejoin: round; }
-#trp2Svg .t2-marks { fill: none; stroke: #c9d1d9; stroke-width: 3; stroke-dasharray: 10 8; }
-#trp2Svg .t2-end { stroke: #1c2a6b; stroke-width: 6; }
-#trp2Svg .t2-cyl rect, #trp2Svg .t2-cyl circle { fill: #9aa1a8; stroke: #5c6773; }
-#trp2Svg .t2-cyl.till rect, #trp2Svg .t2-cyl.till circle { fill: #1a1a1a; stroke: #000; }
-#trp2Svg .t2-cyl .pin-dot { fill: #f2f3f4; stroke: none; }
-#trp2Svg .t2-plasma { stroke: #6a2b8a; stroke-width: 5; stroke-linecap: round; opacity: 0.35; }
-#trp2Svg .t2-plasma.on { stroke: #c46bff; opacity: 1; filter: drop-shadow(0 0 4px #c46bff); }
-#trp2Svg .t2-plasma-mark { fill: #a64bd6; }
-#trp2Svg .t2-test { fill: #34d058; stroke: #1e8a3a; }
-#trp2Svg .t2-tower { fill: #3b4148; }
-#trp2Svg .t2-lamp { fill: #5c6773; }
-#trp2Svg .t2-lamp.ok.on { fill: #34d058; }
-#trp2Svg .t2-lamp.fel.on { fill: #e2001a; }
-#trp2Svg .t2-robot.busy .robot-base { fill: #fff6d6; }
-#trp2Svg .t2-leader { stroke: #1010e0; stroke-width: 2.2; }
-#trp2Svg .t2-arrow-head { fill: #1010e0; }
-#trp2Svg .t2-name { font: 600 14px "Segoe UI", Arial, sans-serif; fill: #1d2733; cursor: help; }
-#trp2Svg .t2-dot { fill: #fff; stroke: #4a5563; stroke-width: 1.2; }
-#trp2Svg .t2-dot.on { fill: #22e022; stroke: #1e8a3a; }
-#trp2Svg .t2-callout rect { fill: #fff8c4; stroke: #5c6773; stroke-width: 1.5; }
-#trp2Svg .t2-callout text { font: 700 17px "Segoe UI", Arial, sans-serif; fill: #1d2733; }
-#trp2Svg .t2-callout-line { stroke: #3a8a1a; stroke-width: 2.5; }
-#trp2Svg .t2-callout-head { fill: #3a8a1a; }
+:is(#trp2Svg, #plant) .t2-frame { fill: none; stroke: #1c2a6b; stroke-width: 34; stroke-linejoin: round; }
+:is(#trp2Svg, #plant) .t2-belt { fill: none; stroke: #4a5563; stroke-width: 30; stroke-linejoin: round; }
+:is(#trp2Svg, #plant) .t2-marks { fill: none; stroke: #c9d1d9; stroke-width: 3; stroke-dasharray: 10 8; }
+:is(#trp2Svg, #plant) .t2-end { stroke: #1c2a6b; stroke-width: 6; }
+:is(#trp2Svg, #plant) .t2-cyl rect, :is(#trp2Svg, #plant) .t2-cyl circle { fill: #9aa1a8; stroke: #5c6773; }
+:is(#trp2Svg, #plant) .t2-cyl.till rect, :is(#trp2Svg, #plant) .t2-cyl.till circle { fill: #1a1a1a; stroke: #000; }
+:is(#trp2Svg, #plant) .t2-cyl .pin-dot { fill: #f2f3f4; stroke: none; }
+:is(#trp2Svg, #plant) .t2-plasma { stroke: #6a2b8a; stroke-width: 5; stroke-linecap: round; opacity: 0.35; }
+:is(#trp2Svg, #plant) .t2-plasma.on { stroke: #c46bff; opacity: 1; filter: drop-shadow(0 0 4px #c46bff); }
+:is(#trp2Svg, #plant) .t2-plasma-mark { fill: #a64bd6; }
+:is(#trp2Svg, #plant) .t2-test { fill: #34d058; stroke: #1e8a3a; }
+:is(#trp2Svg, #plant) .t2-tower { fill: #3b4148; }
+:is(#trp2Svg, #plant) .t2-lamp { fill: #5c6773; }
+:is(#trp2Svg, #plant) .t2-lamp.ok.on { fill: #34d058; }
+:is(#trp2Svg, #plant) .t2-lamp.fel.on { fill: #e2001a; }
+:is(#trp2Svg, #plant) .t2-robot.busy .robot-base { fill: #fff6d6; }
+:is(#trp2Svg, #plant) .t2-leader { stroke: #1010e0; stroke-width: 2.2; }
+:is(#trp2Svg, #plant) .t2-arrow-head { fill: #1010e0; }
+:is(#trp2Svg, #plant) .t2-name { font: 600 14px "Segoe UI", Arial, sans-serif; fill: #1d2733; cursor: help; }
+:is(#trp2Svg, #plant) .t2-dot { fill: #fff; stroke: #4a5563; stroke-width: 1.2; }
+:is(#trp2Svg, #plant) .t2-dot.on { fill: #22e022; stroke: #1e8a3a; }
+:is(#trp2Svg, #plant) .t2-callout rect { fill: #fff8c4; stroke: #5c6773; stroke-width: 1.5; }
+:is(#trp2Svg, #plant) .t2-callout text { font: 700 17px "Segoe UI", Arial, sans-serif; fill: #1d2733; }
+:is(#trp2Svg, #plant) .t2-callout-line { stroke: #3a8a1a; stroke-width: 2.5; }
+:is(#trp2Svg, #plant) .t2-callout-head { fill: #3a8a1a; }
 
 /* ---- Korsreferens: högerklick på en tagg ---- */
 .xref {

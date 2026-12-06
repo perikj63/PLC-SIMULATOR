@@ -288,8 +288,7 @@ tRobot(IN := steg = 20 AND kor, PT := T#3s);
       title: '4. Hela flödet: bygg tre moduler, och backa tillbaka',
       code: `// Exempel 4: Hela flödet, framåt och bakåt, som i cellen.
 //
-// Riktningen väljs med Val av flöde på HMI:n (Översikt cell eller
-// Givarlayout Transportör 1):
+// Riktningen väljs med Val av flöde på HMI:n (Översikt cell):
 //   0. Tryck TILL UTGÅNGSLÄGE. Indexeringarna går ner och robotarna går
 //      till hemposition. Lampan blinkar vitt medan de rör sig och lyser
 //      fast när allt står i utgångsläge. Då blinkar START CYKEL.

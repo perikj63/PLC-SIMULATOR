@@ -54,7 +54,13 @@
   // pick: var roboten hämtar delar (magasin, transportör 2 och 3), relativt foten.
   // home: verktygets viloläge, relativt foten.
   const ROBOTS = [
-    { name: '+ROB1', model: 'IRB 5710', kind: 'arm', index: 0, base: [100, -150], arms: [110, 100], pick: [-80, -40], home: [25, 55], item: 'box' },
+    { name: '+ROB1', model: 'IRB 5710', kind: 'arm', index: 0, base: [100, -150], arms: [110, 100], pick: [-80, -40], home: [25, 55], item: 'box', ov: 'small' },
+    // Robot 1 på Översikt cell: större och där den står på HMI-bilden, så att
+    // den når Magasin 1 med modullådorna. at: foten i ritningens pixlar.
+    // six: ritad som en sexaxlig robot uppifrån (fläns, vridbar överdel,
+    // överarm och underarm i samma lodräta plan, handled och verktyg).
+    // Värdet är skalan på roboten.
+    { name: '+ROB1', model: 'IRB 5710', kind: 'arm', index: 0, at: [400, -60], arms: [420, 380], pick: [13, -395], home: [70, 250], item: 'box', ov: 'big', size: 2.2, six: 1.4 },
     // Robot 2 hämtar cellerna till vänster om sig, där Transportör 2 kommer in:
     // den cell som står närmast Transportör 1 (främst på bandet).
     { name: '+ROB2', model: 'IRB 910INV', kind: 'scara', index: 1, base: [0, -135], arms: [80, 70], pick: [-95, 62], home: [30, 40], item: 'cell' },
@@ -126,8 +132,8 @@
         COLOR_KEYS.map((k, i) => `<marker id="arrow-s${i}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">` +
           `<path d="M0,0 L10,5 L0,10 z" fill="${COLORS[k]}"/></marker>`).join('');
 
-      el('text', { x: X0, y: 22, class: 'title' }, svg, 'Layout Transportör 1');
-      el('text', { x: X0 + 186, y: 22, class: 'subtitle' }, svg, '+TRP1 · EPLAN ea090511 blad 22 · framriktning → · stoppen för framriktning (→) i övre raden, för bakriktning (←) i undre');
+      el('text', { x: X0, y: 22, class: 'title trp1-head' }, svg, 'Layout Transportör 1');
+      el('text', { x: X0 + 186, y: 22, class: 'subtitle trp1-head' }, svg, '+TRP1 · EPLAN ea090511 blad 22 · framriktning → · stoppen för framriktning (→) i övre raden, för bakriktning (←) i undre');
 
       // Simulering 1 laser: en låda av rökfärgat glas över banan med skylten
       // "Laser (texturering)", och en lång röd lysdiodlist (-EA10/-EA10.1)
@@ -246,17 +252,17 @@
       this.stopNotes = L.STOPS.map((s, i) => stopNote(s, false, i));
       this.stopBackNotes = L.STOPS_BACK.map((s, i) => stopNote(s, true, i));
 
-      this.palletLayer = el('g', {}, svg);
+      this.palletLayer = el('g', { class: 'pallet-layer' }, svg);
       // Rött sken över modulen när lasern lyser
       this.laserGlow = el('rect', { x: lx0, y: TOP, width: lx1 - lx0, height: BOT - TOP + STRAND, class: 'laser-glow' }, svg);
       // Lådans tak av rökfärgat glas: paletterna syns igenom.
       el('rect', { x: lx0, y: TOP - 6, width: lx1 - lx0, height: BOT - TOP + STRAND + 12, rx: 3, class: 'laser-glass' }, svg);
 
       // Slutet av Transportör 2 till vänster om Robot 2, med celler som Robot 4
-      // och 5 har plockat ur Magasin 3 och 4. Bandet styrs inte i simulatorn.
+      // och 5 har plockat ur Magasin 3 och 4.
       const m1 = this.px(L.INDEXES[1].x);
       const t2 = el('g', { class: 'trp2' }, svg);
-      el('title', {}, t2, '+TRP2 Transportör 2: celler till Robot 2 (styrs inte i simulatorn)');
+      el('title', {}, t2, '+TRP2 Transportör 2: celler till Robot 2 (se Givarlayout Transportör 2 på HMI:n)');
       // Bandet slutar strax ovanför Transportör 1. Cellerna står på längden.
       el('rect', { x: m1 - 114, y: MID - 164, width: 38, height: 104, rx: 3, class: 'trp2-belt' }, t2);
       // Cellerna på bandet: plats 0 är längst fram, närmast Transportör 1, där
@@ -340,6 +346,18 @@ ${this.tags.get(h.a).comment}`);
     renderTrp2Stub(p) {
       const G = root.PLANT_GEO, d = root.PLANT_LAYOUT.INDEXES[1], st = p.indexes[1];
       const g = this.trp2Row;
+      if (p.cellFeed === 'trp2') {
+        // Cellerna kommer på Transportör 2: visa de som står närmast änden.
+        const L2 = root.TRP2_LAYOUT;
+        const has = (k) => p.trp2.covered(L2.END - k * L2.CELL - L2.CELL / 2);
+        g.style.transition = 'none';
+        g.style.transform = 'translateY(0)';
+        g.style.opacity = '1';
+        this.trp2Cells.forEach((c, k) => c.setAttribute('visibility', has(k) ? 'visible' : 'hidden'));
+        this.trp2Shown = -1;
+        this.trp2Back = false;
+        return;
+      }
       if (p.lastDir < 0) {
         // Robot 2 bär cellen tillbaka under andra halvan av rörelsen.
         const carry = st.busy && st.undo && (st.work % d.step) / d.step >= 0.5;
@@ -434,8 +452,9 @@ ${this.tags.get(h.a).comment}`);
 
       this.robots = ROBOTS.map((r) => {
         const d = L.INDEXES[r.index];
-        const bx = this.px(d.x) + r.base[0], by = MID + r.base[1];
-        const g = el('g', { class: `robot ${r.kind}` }, svg);
+        const bx = r.at ? r.at[0] : this.px(d.x) + r.base[0], by = r.at ? r.at[1] : MID + r.base[1];
+        // ov: small syns inte på Översikt cell, big bara där.
+        const g = el('g', { class: `robot ${r.kind}` + (r.ov ? ' ov-' + r.ov : '') }, svg);
         const parts = r.kind === 'delta' ? this.buildDelta(g, bx, by) : this.buildArm(g, r, bx, by);
         const tool = el('g', {}, g);
         el('rect', { x: -7, y: -7, width: 14, height: 14, rx: r.kind === 'delta' ? 7 : 3, class: 'gripper' }, tool);
@@ -455,7 +474,7 @@ ${this.tags.get(h.a).comment}`);
         if (r.kind === 'delta') g.appendChild(parts.body);   // deltarobotens kropp syns ovanför armarna
         // Namnet ovanför Robot 1 och 2 (Transportör 2 står till vänster om Robot 2),
         // till vänster om deltaroboten.
-        const side = r.kind === 'arm' ? { x: bx, y: by - 40, a: 'middle' }
+        const side = r.kind === 'arm' ? { x: bx, y: by - 40 * (r.size || 1), a: 'middle' }
           : r.kind === 'scara' ? { x: bx, y: by - 30, a: 'middle' } : { x: bx - 38, y: by + 4, a: 'end' };
         el('text', { x: side.x, y: side.y - 11, class: 'robot-name', 'text-anchor': side.a }, g, r.name);
         el('text', { x: side.x, y: side.y, class: 'robot-model', 'text-anchor': side.a }, g, r.model);
@@ -466,18 +485,46 @@ ${this.tags.get(h.a).comment}`);
 
     // Sexaxlig robot (golv) och SCARA (hängande): två armar i planet sett uppifrån.
     buildArm(g, r, bx, by) {
-      const big = r.kind === 'arm';
-      if (big) el('rect', { x: bx - 34, y: by - 34, width: 68, height: 68, rx: 6, class: 'robot-plate' }, g);
+      if (r.six) return this.buildSix(g, bx, by, r.six);
+      const big = r.kind === 'arm', k = r.size || 1;
+      if (big) el('rect', { x: bx - 34 * k, y: by - 34 * k, width: 68 * k, height: 68 * k, rx: 6 * k, class: 'robot-plate' }, g);
       else el('rect', { x: bx - 28, y: by - 20, width: 56, height: 40, rx: 4, class: 'robot-plate' }, g);
-      el('circle', { cx: bx, cy: by, r: big ? 26 : 18, class: 'robot-base' }, g);
-      const w1 = big ? 24 : 20, w2 = big ? 18 : 15;
+      el('circle', { cx: bx, cy: by, r: (big ? 26 : 18) * k, class: 'robot-base' }, g);
+      const w1 = (big ? 24 : 20) * k, w2 = (big ? 18 : 15) * k;
       const l1o = el('line', { class: 'robot-link-o', 'stroke-width': w1 }, g);
       const l1 = el('line', { class: 'robot-link', 'stroke-width': w1 - 6 }, g);
       const l2o = el('line', { class: 'robot-link-o', 'stroke-width': w2 }, g);
       const l2 = el('line', { class: 'robot-link', 'stroke-width': w2 - 6 }, g);
-      el('circle', { cx: bx, cy: by, r: big ? 11 : 9, class: 'robot-joint' }, g);
-      const elbow = el('circle', { r: big ? 9 : 8, class: 'robot-joint' }, g);
+      el('circle', { cx: bx, cy: by, r: (big ? 11 : 9) * k, class: 'robot-joint' }, g);
+      const elbow = el('circle', { r: (big ? 9 : 8) * k, class: 'robot-joint' }, g);
       return { l1o, l1, l2o, l2, elbow };
+    }
+
+    // Sexaxlig robot sedd uppifrån, som en ABB IRB 5710: fläns med bultar,
+    // överdelen (axel 1) som vrider sig mot målet med motorn på sidan, och
+    // armen i en grupp som vrids med den. Överarmen och underarmen ligger i
+    // samma lodräta plan, så uppifrån ligger de på en rad. renderRobots sätter
+    // armarnas längd sedda uppifrån.
+    buildSix(g, bx, by, k) {
+      el('circle', { cx: bx, cy: by, r: 50 * k, class: 'r6-flange' }, g);
+      for (let i = 0; i < 8; i++) {
+        const a = (i * Math.PI) / 4;
+        el('circle', { cx: bx + 42 * k * Math.cos(a), cy: by + 42 * k * Math.sin(a), r: 3 * k, class: 'r6-bolt' }, g);
+      }
+      const arm = el('g', {}, g);
+      const box = (x, y, w, h, rx, cls) => el('rect', { x: x * k, y: y * k, width: w * k, height: h * k, rx: rx * k, class: cls }, arm);
+      box(-38, -40, 92, 80, 24, 'r6-body');
+      box(-22, -56, 40, 18, 4, 'r6-dark');   // motor axel 1/2
+      const upper = el('path', { class: 'r6-body' }, arm);
+      const cable = el('line', { y1: 10 * k, y2: 10 * k, class: 'r6-cable' }, arm);
+      el('circle', { cx: 0, cy: 0, r: 20 * k, class: 'r6-joint' }, arm);
+      const elbow = el('g', {}, arm);
+      el('rect', { x: -16 * k, y: 24 * k, width: 32 * k, height: 16 * k, rx: 4 * k, class: 'r6-dark' }, elbow);   // motor axel 3
+      el('circle', { cx: 0, cy: 0, r: 28 * k, class: 'r6-body' }, elbow);
+      el('circle', { cx: 0, cy: 0, r: 12 * k, class: 'r6-joint' }, elbow);
+      const fore = el('path', { class: 'r6-body' }, arm);
+      const wrist = el('circle', { r: 14 * k, class: 'r6-dark' }, arm);
+      return { six: { arm, upper, cable, elbow, fore, wrist, k } };
     }
 
     // Deltarobot: kropp med tre motorer, tre armar ner till en liten verktygsplatta.
@@ -505,6 +552,19 @@ ${this.tags.get(h.a).comment}`);
       const st = p.indexes[r.index], d = L.INDEXES[r.index];
       const place = { x: this.px(d.x), y: MID };
       const pick = { x: r.bx + r.pick[0], y: r.by + r.pick[1] };
+      if (st.busy && r.six) {
+        // Den stora Robot 1: från viloläget till magasinet, stanna och ta
+        // lådan, till paletten och släpp den, tillbaka hem. Bakåt tvärtom:
+        // hämta lådan på paletten och lägg den i magasinet.
+        const f = (st.work % d.step) / d.step;
+        const from = st.undo ? place : pick, to = st.undo ? pick : place;
+        const seg = (u0, u1) => ease(Math.min(Math.max((f - u0) / (u1 - u0), 0), 1));
+        if (f < 0.25) return { pos: lerp(r.home, from, seg(0, 0.25)), item: null };
+        if (f < 0.35) return { pos: from, item: f >= 0.3 ? r.item : null };
+        if (f < 0.65) return { pos: lerp(from, to, seg(0.35, 0.65)), item: r.item };
+        if (f < 0.75) return { pos: to, item: f < 0.7 ? r.item : null };
+        return { pos: lerp(to, r.home, seg(0.75, 1)), item: null };
+      }
       if (st.busy) {
         // En rörelse: hämta, ut till paletten med delen, tillbaka tomhänt.
         // Bakåt tvärtom: tomhänt ut till paletten, tillbaka med delen.
@@ -546,6 +606,26 @@ ${this.tags.get(h.a).comment}`);
             setLine(rod.l2, rod.ux - nx, rod.uy - ny, px2 - nx, py2 - ny);
           }
           r.tool.setAttribute('transform', `translate(${tx},${ty})`);
+        } else if (r.six) {
+          // Uppifrån: hela armen pekar mot verktyget. Armbågen står uppe, så
+          // överarmen syns kortare ju närmare verktyget är foten.
+          const [A1, A2] = r.arms, S = r.six;
+          const dx = r.cur.x - r.bx, dy = r.cur.y - r.by;
+          const d = Math.min(Math.max(Math.hypot(dx, dy), 80 * S.k), A1 + A2 - 1);
+          const a = Math.atan2(dy, dx), deg = (a * 180) / Math.PI;
+          const p1 = (A1 * A1 + d * d - A2 * A2) / (2 * d);   // armbågen uppifrån
+          const taper = (x0, x1, w0, w1) => {
+            const f = x1 >= x0 ? 1 : 0;
+            return `M${x0},${-w0 / 2} L${x1},${-w1 / 2} A${w1 / 2},${w1 / 2} 0 0 ${f} ${x1},${w1 / 2} L${x0},${w0 / 2} A${w0 / 2},${w0 / 2} 0 0 ${f} ${x0},${-w0 / 2} Z`;
+          };
+          S.arm.setAttribute('transform', `translate(${r.bx},${r.by}) rotate(${deg.toFixed(1)})`);
+          S.upper.setAttribute('d', taper(0, p1, 48 * S.k, 38 * S.k));
+          S.cable.setAttribute('x2', p1.toFixed(1));
+          S.elbow.setAttribute('transform', `translate(${p1.toFixed(1)},0)`);
+          S.fore.setAttribute('d', taper(p1, d, 32 * S.k, 22 * S.k));
+          S.wrist.setAttribute('cx', d.toFixed(1));
+          const tx = r.bx + d * Math.cos(a), ty = r.by + d * Math.sin(a);
+          r.tool.setAttribute('transform', `translate(${tx},${ty}) rotate(${deg})`);
         } else {
           // Två armar: räkna ut armbågen så att verktyget hamnar på r.cur.
           const [A1, A2] = r.arms;
@@ -963,5 +1043,11 @@ ${this.tags.get(addr).comment}`);
     }
   }
 
+  // Änden av Transportör 2 vid Robot 2 (mitt på bandets övre kant). Där
+  // ansluter Transportör 2 på Översikt cell. top: överkanten på namnrutorna
+  // ovanför banan (de är högst 3 rader, se placeBlocks). pick: strax under
+  // stället där Robot 2 hämtar cellen (+ROB2: base och pick i ROBOTS).
+  PlantView.trp2End = () => ({ x: X0 + (root.PLANT_LAYOUT.INDEXES[1].x * (X1 - X0)) / root.PLANT_GEO.beltLen - 95, y: MID - 164,
+    top: 150 - (HEAD + 3 * LINE + 6), pick: MID - 135 + 62 + 12 });
   root.PlantView = PlantView;
 })(window);

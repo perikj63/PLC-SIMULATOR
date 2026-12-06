@@ -151,6 +151,22 @@
     }
   }
 
+  // ------------------------------------------------------------------
+  // Standardprogrammet för Transportör 2 (steg B, js/trp2auto.js). Det kör
+  // TRP2 när elevens program inte skriver till någon av TRP2:s utgångar.
+  // Körs Transportör 1 och 2 tillsammans hämtar Robot 2 cellerna vid
+  // Utmatning 2. Styr programmet bara TRP2 (exempel 6) tar Robot 2 cellen
+  // där och den försvinner, och Transportör 1 tar cellerna ur magasinen.
+  // ------------------------------------------------------------------
+  const trp2Auto = new Trp2Auto(LAY.DRIVE);
+  let trp2Builtin = true;
+  function chooseTrp2(src) {
+    const w = Trp2Auto.writes(src, IO_TAGS);
+    trp2Builtin = !w.trp2;
+    plant.cellFeed = w.trp2 && !w.trp1 ? 'mag' : 'trp2';
+    trp2Auto.reset();
+  }
+
   function scan() {
     for (const k in HMI_IN) plc.mem[HMI_IN[k]] = hmi[k];
     // Larmlistan på HMI:n (ProDiag i cellen): finns det larm, och är något okvitterat?
@@ -160,6 +176,7 @@
     plc.pii = plant.inputs();
     try {
       plc.rt.scan(plc.io, simTime);
+      if (trp2Builtin && hmi.auto) trp2Auto.scan(plc.pii, plc.piq, { kor: hmiScreen.running, home: hmi.home, t: simTime });
       if (!hmi.auto) applyManual();
       plc.cycles++;
     } catch (e) {
@@ -233,7 +250,9 @@
     for (const id in LAMPS) $(id).classList.toggle('lit', hmiScreen.lampTest || (plc.run && !!plc.mem[LAMPS[id]]));
     // ÅTERSTÄLLNING SÄKERHET blinkar blått när säkerhetskretsen behöver
     // återställas, men först när maskinen är till (PLC:n i RUN).
-    $('pbSafety').classList.toggle('blink', !plant.safetyOk && plc.run);
+    // Också när en servicedörr är stängd men inte återställd.
+    const doorReset = PLANT_GUARDS.some((g) => g.kind === 'door' && !plant.guards[g.id].ok && !plant.guards[g.id].open);
+    $('pbSafety').classList.toggle('blink', (!plant.safetyOk || doorReset) && plc.run);
     if (now - lastWatch > 100) {
       lastWatch = now;
       updateWatch();
@@ -293,6 +312,7 @@
     plc.mem = {};
     releaseManual();
     downloadedCode = src;
+    chooseTrp2(src);
     plc.error = null;
     buildWatch();
     return compiled;
@@ -964,6 +984,7 @@
   $('pbSafety').addEventListener('click', () => {
     if (!hmiScreen.requireRealProgram('ÅTERSTÄLLNING SÄKERHET') || !hmiScreen.requireLogin('ÅTERSTÄLLNING SÄKERHET')) return;
     if (!plant.resetSafety()) showMsg('info', 'Dra ut nödstoppet först. Sedan går säkerhetskretsen att återställa.');
+    else if (PLANT_GUARDS.some((g) => g.kind === 'door' && plant.guards[g.id].open)) showMsg('info', 'En servicedörr är öppen. Stäng den på Översikt cell och tryck ÅTERSTÄLLNING SÄKERHET igen.');
   });
   $('selAuto').addEventListener('click', () => {
     hmi.auto = !hmi.auto;
@@ -1156,8 +1177,8 @@
     },
   });
 
-  // Inställningar: vilka stationers namnrutor som syns på Givarlayout
-  // Transportör 1 och 2 (och på ritningen i Manuell). Valet sparas.
+  // Inställningar: vilka stationers namnrutor som syns på ritningarna av
+  // Transportör 1 och 2 (Översikt cell, Givarlayout och Manuell). Valet sparas.
   const lblViews = [[view, $('setLbl1'), '1'], [hmiScreen.trp2View, $('setLbl2'), '2']];
   let lblHidden;
   try { lblHidden = new Set(JSON.parse(store.get('plcsim.labelsHidden') || 'null')); } catch (e) { lblHidden = new Set(); }
@@ -1168,7 +1189,8 @@
   }
   const lblBoxes = [];
   const applyLabels = () => {
-    for (const [v, , n] of lblViews) {
+    // Transportör 2 på Översikt cell följer valet för Transportör 2.
+    for (const [v, , n] of lblViews.concat([[hmiScreen.ovTrp2, null, '2']])) {
       v.showLabels(new Set(v.labelStations().filter((s) => lblHidden.has(n + ':' + s))));
     }
     for (const b of lblBoxes) b.checked = !lblHidden.has(b.value);
@@ -1383,6 +1405,7 @@
     setRun(false);
     plant.reset();
     plant.safetyOk = false;
+    for (const g of Object.values(plant.guards)) Object.assign(g, { open: false, ok: true });   // skydden stängda
     hmiScreen.resetAlarms();   // larm och historik från förra felet försvinner
     for (const d of document.querySelectorAll('dialog[open]')) if (d.id !== 'teacher') d.close();
     code.value = editorCode;

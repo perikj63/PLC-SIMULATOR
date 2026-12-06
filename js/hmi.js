@@ -17,9 +17,9 @@
   // off = finns i cellen men inte i simulatorn.
   const GROUPS = [
     { id: 'oversikt', label: 'Översikt', pics: [
-      { id: 'oversikt', label: 'Översikt' },
-      // sub: en extra rad på knappen. Härifrån körs linen (Val av flöde).
-      { id: 'trp1', label: 'Givarlayout Transportör 1', sub: 'Här kör vi linen', section: 'givare' },
+      // sub: en extra rad på knappen. Härifrån körs hela produktionen.
+      { id: 'oversikt', label: 'Översikt', sub: 'Här kör vi linen' },
+      { id: 'trp1', label: 'Givarlayout Transportör 1', section: 'givare' },
       { id: 'mag1', label: 'Givarlayout Magasin 1' },
       { id: 'mnt1', label: 'Givarlayout Montering 1' },
       { id: 'trp2', label: 'Givarlayout Transportör 2' },
@@ -50,9 +50,18 @@
     { id: 'mag1', kind: 'Varning', station: '+TRP1', text: 'Magasin 1 är tomt. Robot 1 väntar på modullådor (Fyll på på bilden Givarlayout Magasin 1)',
       when: (c) => c.plant.left([1]) === 0 },
     { id: 'mag34', kind: 'Varning', station: '+MAG3/+MAG4', text: 'Magasin 3 och 4 är tomma. Robotarna väntar på celler (Fyll på på bilderna Givarlayout Magasin 3 och 4)',
-      when: (c) => c.plant.left([3, 4]) === 0 },
+      // Kommer cellerna via Transportör 2 varnar den först när bandet också är tomt.
+      when: (c) => (c.plant.cellFeed === 'trp2' ? c.plant.trp2.cellsLeft : c.plant.left([3, 4])) === 0 },
     { id: 'man', kind: 'Meddelande', station: 'Robotcell', text: 'DRIFTMODE MAN: handkörning',
       when: (c) => !c.hmi.auto },
+    // Skydden (öppnas och stängs på Översikt cell).
+    ...(root.PLANT_GUARDS || []).flatMap((g) => [
+      { id: 'open-' + g.id, kind: 'Larm', station: 'Robotcell', text: `${g.name} är öppen. Säkerhetskretsen är bruten`,
+        when: (c) => c.plant.guards[g.id].open },
+      { id: 'reset-' + g.id, kind: 'Varning', station: 'Robotcell',
+        text: `${g.name} är stängd men inte återställd. ` + (g.kind === 'door' ? 'Tryck ÅTERSTÄLLNING SÄKERHET' : 'Tryck den blå knappen vid grinden'),
+        when: (c) => !c.plant.guards[g.id].open && !c.plant.guards[g.id].ok },
+    ]),
   ];
 
   // Utloggning efter så lång tid utan aktivitet i linen. I cellen 30 min.
@@ -64,8 +73,8 @@
     ['Tryck maskin till', 'Styrknappar → MASKIN TILL sätter PLC:n i RUN', (c) => c.plc.run],
     ['Återställ nödstoppsknappar', 'Dra ut nödstoppet på manöverpanelen', (c) => !c.plant.panel.estop],
     ['Återställ nödstoppskrets', 'Tryck ÅTERSTÄLLNING SÄKERHET, den blinkar blått', (c) => c.plant.safetyOk],
-    ['Stäng skyddsgrindar', 'Grindarna finns inte i simulatorn', () => true],
-    ['Återställ skydd', 'Grindarna finns inte i simulatorn', () => true],
+    ['Stäng skyddsgrindar', 'Stäng grindarna och servicedörrarna på Översikt cell', (c) => Object.values(c.plant.guards).every((g) => !g.open)],
+    ['Återställ skydd', 'Blå knappen vid grindarna, ÅTERSTÄLLNING SÄKERHET för servicedörrarna', (c) => c.plant.guardsOk],
     ['Robot 1 i auto', 'Robotarna i simulatorn står alltid i auto', () => true],
     ['Robot 2 i auto', 'Robotarna i simulatorn står alltid i auto', () => true],
     ['Robot 3 i auto', 'Robotarna i simulatorn står alltid i auto', () => true],
@@ -129,13 +138,19 @@
       this.c.store.set('plcsim.hmi', id);
       const sec = pic.section || pic.id;
       for (const s of document.querySelectorAll('.hv')) s.hidden = s.id !== 'hv-' + sec;
-      // Givarlayouten syns också i Manuell. I cellen ser man den riktiga
-      // maskinen när man handkör, här får ritningen ersätta den.
-      if (sec === 'givare' || sec === 'manuell') {
+      // Ritningen av maskinen flyttas till bilden som visas. Översikt cell
+      // visar hela maskinen med Transportör 2 och allt som rör sig.
+      // Givarlayout Transportör 1 visar bara givarna, som HMI:n i cellen.
+      // Ritningen syns också i Manuell: i cellen ser man den riktiga maskinen
+      // när man handkör, här får ritningen ersätta den.
+      const slot = { oversikt: this.ovPlant, givare: $('hv-givare'), manuell: $('manualPlant') }[sec];
+      if (slot) {
         const wrap = this.svg.parentNode;
-        const slot = sec === 'manuell' ? $('manualPlant') : $('hv-givare');
         if (wrap.parentNode !== slot) slot.prepend(wrap);
-        this.svg.setAttribute('viewBox', pic.viewBox || this.fullBox);
+        wrap.classList.toggle('sensors-only', sec === 'givare');
+        wrap.classList.toggle('in-ov', sec === 'oversikt');
+        if (sec === 'oversikt') this.applyOvNames(false);
+        this.svg.setAttribute('viewBox', pic.viewBox || (sec === 'oversikt' ? this.ovBox : this.fullBox));
         this.svg.classList.toggle('zoom', !!pic.viewBox);
         if (this.svg.zoomer) this.svg.zoomer.reset();   // bilden är utgångsläget för zoomen
       }
@@ -277,7 +292,6 @@
 
       this.flows = [];
       this.buildOverview();
-      this.buildFlow($('hv-givare'), 'gv-flow');
       this.buildTrp2();
       // Vilka namnrutor som syns väljs i Inställningar (app.js).
       this.buildStart();
@@ -290,8 +304,8 @@
     }
 
     // ------------------------------------------------------------------
-    // Val av flöde, som på HMI:n i cellen. Finns på Översikt cell och på
-    // Givarlayout Transportör 1. PLC-programmet gör en pil blå när den
+    // Val av flöde, som på HMI:n i cellen. Finns på Översikt cell.
+    // PLC-programmet gör en pil blå när den
     // riktningen går att välja: höger (framåt) när cykeln är startad, vänster
     // (bakåt) när alla paletter har kommit till banans ände. Ett tryck på en
     // blå pil skickar HMI_FlodeFram eller HMI_FlodeBak till PLC:n så länge
@@ -349,8 +363,6 @@
         f.fwd.classList.toggle('pressed', !!this.c.hmi.flowFwd);
         f.back.classList.toggle('pressed', !!this.c.hmi.flowBack);
       }
-      // På Givarlayout Montering 1 (inzoomad ritning) syns inte valet.
-      this.flows[1].flow.hidden = !!(this.pic && this.pic.viewBox);
     }
 
     // ------------------------------------------------------------------
@@ -379,6 +391,7 @@
 
       // Transportör 2 ritas varje bildruta, så att cellerna rör sig mjukt.
       if (this.pic.id === 'trp2') this.trp2View.render();
+      else if (this.pic.id === 'oversikt') this.ovTrp2.render();
       const now = performance.now();
       if (now - this.lastRender < 100) return;
       this.lastRender = now;
@@ -653,13 +666,21 @@
     }
 
     // ------------------------------------------------------------------
-    // Översikt cell: hela cellen uppifrån som på HMI:n, enheter i
-    // utgångsläge och val av flöde. Lägena är avlästa från HMI-bilden.
-    // Transportör 2 och 3, Robot 4 och 5 och magasinen ritas men styrs inte
-    // än. De står alltid i utgångsläge.
+    // Översikt cell: här körs hela produktionen. Enheterna i utgångsläge,
+    // val av flöde och hela cellen uppifrån med samma proportioner som
+    // HMI-bilden i handhavandet: stängslet och utrustningen runt om,
+    // Transportör 1 med paletterna, Robot 1–3 och Transportör 3 nere,
+    // Transportör 2 som kommer uppifrån till Robot 2, och Robot 4 och 5 med
+    // Magasin 3 och 4 uppe till höger. Ritningen av Transportör 1 är samma
+    // som på Givarlayout Transportör 1 och flyttas hit när bilden visas (se
+    // show). Namnrutorna för givarna visas med knappen Visa givarnas namn.
     // ------------------------------------------------------------------
     buildOverview() {
       const sec = $('hv-oversikt');
+      // Simulatorns toppfält (PLC RUN/STOP, hastighet, ljud, Start,
+      // Felanmälan och Inställningar) ligger överst på Översikt cell.
+      const head = document.querySelector('header.top');
+      if (head) sec.appendChild(head);
       const top = html('div', 'ov-top', sec);
       html('div', 'hv-title ov-title', top, 'Översikt cell');
       this.buildFlow(top);
@@ -667,150 +688,228 @@
       const body = html('div', 'ov', sec);
       const side = html('div', 'ov-side', body);
       html('div', 'ov-head', side, 'Enhet i utgångsläge:');
-      // sim = styrs i simulatorn. De andra står alltid i utgångsläge.
-      const units = [['TRP 1', true], ['TRP 2', true], ['Robot 1', true], ['Robot 2', true], ['Robot 3', true], ['Robot 4', true], ['Robot 5', true]];
-      this.homeLeds = units.map(([name, sim]) => {
+      const units = ['TRP 1', 'TRP 2', 'Robot 1', 'Robot 2', 'Robot 3', 'Robot 4', 'Robot 5'];
+      this.homeLeds = units.map((name) => {
         const r = html('div', 'ov-unit', side);
         html('span', '', r, name + ':');
-        if (!sim) r.title = 'Finns i cellen men styrs inte i simulatorn än';
         return html('span', 'ov-led', r);
       });
+      this.ovCount = html('div', 'ov-count', side);
+      this.ovPlant = html('div', 'ov-plant', body);
 
-      const svg = el('svg', { viewBox: '320 380 1390 730', class: 'ov-svg', role: 'img', 'aria-label': 'Översikt över robotcellen' }, body);
-      const G = root.PLANT_GEO, L = root.PLANT_LAYOUT;
-      const ox = (mm) => 590 + (mm * 1020) / G.beltLen;   // Transportör 1 i bilden
-      this.ox = ox;
-      const off = (g, text) => { el('title', {}, g, text); return g; };
-      const notSim = 'finns i cellen, styrs inte i simulatorn än';
+      const svg = this.svg, G2 = root.TRP2_GEO, stub = root.PlantView.trp2End();
+      this.buildCellOutline(svg);
 
-      // Stängslet runt cellen
-      const fence = [[350, 400, 350, 975], [350, 975, 480, 1092], [480, 1092, 1690, 1092], [1240, 390, 1240, 720],
-        [1240, 525, 1655, 525], [1655, 525, 1655, 950]];
-      for (const [x1, y1, x2, y2] of fence) el('line', { x1, y1, x2, y2, class: 'ov-fence' }, svg);
-      el('line', { x1: 350, y1: 400, x2: 455, y2: 400, class: 'ov-fence' }, svg);
-      el('line', { x1: 350, y1: 540, x2: 455, y2: 540, class: 'ov-fence' }, svg);
-      el('line', { x1: 455, y1: 400, x2: 455, y2: 540, class: 'ov-fence' }, svg);
-
-      // Magasin och utrustning runt cellen (styrs inte än)
-      // label = text i bilden (magasinen som har egna HMI-bilder)
-      const mag = (x, y, w, h, cls, name, label) => {
-        off(el('rect', { x, y, width: w, height: h, class: 'ov-mag ' + (cls || '') }, svg), `${name}: ${notSim}`);
-        if (label) el('text', { x: x + w / 2, y: y + h / 2 + 7, class: 'ov-magname', 'text-anchor': 'middle' }, svg, label);
+      // Transportör 2 i samma ritning, skalad (S) så att den får samma läge
+      // och längd som på HMI-bilden. Banan går ända fram: Utmatning 2 slutar
+      // där Robot 2 hämtar cellen. Stumpen av Transportör 2 och rubriken
+      // Layout Transportör 1 göms här.
+      const S = 0.85;
+      const end = root.Trp2View.prototype.pt(G2.len);
+      const dx = Math.round(stub.x - end.x * S), dy = Math.round(stub.pick - end.y * S);
+      // Läge i Transportör 1:s ritning till Transportör 2:s egna pixlar.
+      const at = (x, y) => [(x - dx) / S, (y - dy) / S];
+      // Namnen vid Utmatning 2 (när de visas): banan där går genom
+      // namnrutorna på Transportör 1, så namnen står på fria ytor ovanför
+      // rutorna. Till vänster om banan en kolumn, till höger fyra kolumner.
+      const y1 = stub.top - 22, lx = stub.x - 215, rx = stub.x + 30, col = 150;
+      const labelAt = {
+        'utSep:1': at(lx, y1 - 155), 'Utmatning 2 stopp belagd': at(lx, y1 - 93),
+        'Utmatning 2 indexering belagd': at(lx, y1 - 62), 'utIndex:1': at(lx, y1 - 31),
+        'utSep:2': at(rx, y1 - 31), 'utStop:0': at(rx + col, y1 - 31), 'utIndex:2': at(rx + 2 * col, y1 - 31),
+        'Utmatning 2 separering belagd': at(rx + 3 * col, y1 - 31), 'Utmatning 2 indexering fram belagd': at(rx + 3 * col, y1),
       };
-      mag(362, 412, 80, 112, '', 'Utrustning');
-      mag(485, 405, 175, 107, 'dark', 'Vridbord');
-      el('circle', { cx: 572, cy: 460, r: 44, class: 'ov-table' }, svg);
-      el('line', { x1: 520, y1: 460, x2: 625, y2: 460, class: 'ov-table-bar' }, svg);
-      mag(765, 405, 150, 66, '', 'Magasin 1 (Robot 1)');   // hyllan med modullådor
-      el('text', { x: 840, y: 498, class: 'ov-magname', 'text-anchor': 'middle' }, svg, 'Mag 1');
-      for (const x of [790, 820, 850, 880]) el('line', { x1: x, y1: 415, x2: x, y2: 462, class: 'ov-rack' }, svg);
-      el('rect', { x: 995, y: 395, width: 230, height: 96, rx: 48, class: 'ov-mag' }, svg);
-      mag(1060, 392, 105, 102, '', 'Utrustning');
-      mag(470, 722, 132, 238, '', 'Utrustning');
-      mag(485, 970, 85, 112, '', 'Skåp');
-      mag(1622, 955, 68, 133, '', 'Skåp');
+      // Magasinen står mellan de två robotborden, Magasin 4 ovanför
+      // Transportör 2 och Magasin 3 under. Robot 5 står på bordet till
+      // vänster, ovanför banan, och Robot 4 på bordet till höger, som på
+      // HMI-bilden. Läget är den första platsen (3 platser i bredd, 5 rader).
+      const m4 = at(1395, -191), m3 = at(1395, -33);
+      const magAt = { 4: { x: m4[0], y: m4[1], cols: 3 }, 3: { x: m3[0], y: m3[1], cols: 3 } };
+      const r5 = at(1314, -134), r4 = at(1478, -27);
+      const robotAt = [{ x: r4[0], y: r4[1] }, { x: r5[0], y: r5[1] }];
+      const g = el('g', { class: 'ov-trp2-part', transform: `translate(${dx},${dy}) scale(${S})` }, svg);
+      this.ovTrp2 = new root.Trp2View(g, this.c.plant, { full: true, labelAt, magAt, robotAt });
 
-      // Robot 4 och 5 med sina magasin, och Transportör 2 som går dit
-      mag(1250, 545, 160, 120, '', 'Magasin 4 (Robot 5)', 'Mag 4');
-      mag(1480, 545, 165, 220, '', 'Magasin 3 (Robot 4)', 'Mag 3');
-      for (let y = 600; y < 765; y += 20) el('line', { x1: 1485, y1: y, x2: 1530, y2: y, class: 'ov-rack' }, svg);
-      const trp2 = off(el('g', { class: 'ov-trp2' }, svg), `+TRP2 Transportör 2: ${notSim}`);
-      el('path', { d: 'M1015 850 L1015 760 Q1015 682 1090 682 L1540 682', class: 'ov-belt2' }, trp2);
-      el('path', { d: 'M1015 850 L1015 760 Q1015 682 1090 682 L1540 682', class: 'ov-belt2-mid' }, trp2);
-      el('rect', { x: 980, y: 705, width: 70, height: 145, class: 'ov-mag' }, trp2);
-      for (let x = 1120; x < 1530; x += 52) el('rect', { x, y: 672, width: 30, height: 20, rx: 2, class: 'ov-pallet2' }, trp2);
-      this.robotArm(svg, 1440, 655, [[1440, 655], [1420, 620]], 'ov-robot2', `+ROB5: ${notSim}`);
-      this.robotArm(svg, 1545, 700, [[1545, 700], [1530, 660]], 'ov-robot2', `+ROB4: ${notSim}`);
-
-      // Transportör 3 under stativet, vid Robot 3
-      off(el('rect', { x: 1140, y: 875, width: 255, height: 68, class: 'ov-trp3' }, svg), `+TRP3 Transportör 3: ${notSim}`);
-
-      // Transportör 1
-      el('rect', { x: ox(0), y: 965, width: ox(G.beltLen) - ox(0), height: 60, class: 'ov-belt' }, svg);
-      for (let mm = 0; mm < G.beltLen; mm += G.palletLen) {
-        el('line', { x1: ox(mm), y1: 965, x2: ox(mm), y2: 1025, class: 'ov-belt-seg' }, svg);
+      // Hela cellen, utan och med namnrutorna (de under banan når y = 660).
+      this.ovBoxes = { plain: '-330 -545 2060 1130', names: '-330 -545 2060 1215' };
+      this.ovNames = this.c.store.get('plcsim.ovNames') === '1';
+      const tools = svg.parentNode.querySelector('.plant-tools');
+      if (tools) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'ov-names-btn';
+        b.title = 'Visa eller dölj namnrutorna med givarnas namn och pilarna till givarna';
+        tools.appendChild(b);
+        this.ovNamesBtn = b;
+        b.addEventListener('click', () => {
+          this.ovNames = !this.ovNames;
+          this.c.store.set('plcsim.ovNames', this.ovNames ? '1' : '0');
+          this.applyOvNames(true);
+        });
       }
-      el('rect', { x: ox(G.laser[0]), y: 958, width: ox(G.laser[1]) - ox(G.laser[0]), height: 74, class: 'ov-laser' }, svg);
-      this.ovMotor = el('circle', { cx: ox(L.DRIVE.x), cy: 1052, r: 12, class: 'ov-motor' }, svg);
-      el('text', { x: ox(L.DRIVE.x), y: 1057, class: 'ov-m', 'text-anchor': 'middle' }, svg, 'M');
-
-      // Stativet över Montering 1 och 2, med kryssförband
-      const fx0 = ox(1900), fx1 = ox(3570), fy0 = 858, fy1 = 1085, fm = (fx0 + fx1) / 2;
-      const portal = el('g', { class: 'ov-portal' }, svg);
-      el('rect', { x: fx0, y: fy0, width: fx1 - fx0, height: fy1 - fy0 }, portal);
-      for (const [a, b] of [[fx0, fm], [fm, fx1]]) {
-        el('line', { x1: a + 15, y1: fy0 + 15, x2: b - 15, y2: fy1 - 15 }, portal);
-        el('line', { x1: b - 15, y1: fy0 + 15, x2: a + 15, y2: fy1 - 15 }, portal);
-      }
-      this.ovPallets = el('g', {}, svg);   // paletterna syns genom stativet
-
-      // Robot 1–3. Verktyget går till paletten när roboten arbetar.
-      const R = [
-        { base: [850, 790], home: [800, 905] },             // IRB 5710 på golvet
-        { base: [ox(L.INDEXES[1].x), 905], home: [ox(L.INDEXES[1].x) + 35, 935] },  // SCARA i stativet
-        { base: [ox(L.INDEXES[2].x), 925], home: [ox(L.INDEXES[2].x), 955] },       // delta i stativet
-      ];
-      this.ovRobots = L.INDEXES.map((d, i) => {
-        const g = el('g', { class: 'ov-robot-g' }, svg);
-        const [bx, by] = R[i].base;
-        el('rect', { x: bx - 34, y: by - 34, width: 68, height: 68, rx: 10, class: 'ov-robot' }, g);
-        el('circle', { cx: bx, cy: by, r: 22, class: 'ov-robot-j' }, g);
-        const arm = el('line', { x1: bx, y1: by, class: 'ov-arm' }, g);
-        const tool = el('circle', { r: 9, class: 'ov-tool' }, g);
-        return Object.assign({ g, arm, tool, at: [ox(d.x), 995] }, R[i]);
-      });
-
-      // Blå namn med pilar, som på HMI:n
-      const names = [['+ROB 1', 810, 565, 685], ['+TRP 2', 1055, 575, 690], ['+ROB 5', 1440, 562, 625],
-        ['+ROB 4', 1590, 598, 680, 1570], ['+ROB 2', 1072, 780, 895], ['+ROB 3', 1230, 823, 935],
-        ['+TRP 3', 1385, 797, 865], ['+TRP 1', 912, 882, 950]];
-      for (const [t, x, y, y2, x2] of names) {
-        el('text', { x, y, class: 'ov-name', 'text-anchor': 'middle' }, svg, t);
-        el('line', { x1: x, y1: y + 8, x2: x2 || x, y2, class: 'ov-pointer', 'marker-end': 'url(#ovArrow)' }, svg);
-      }
-      el('defs', {}, svg).innerHTML =
-        '<marker id="ovArrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2a2ad0"/></marker>';
-
-      // Grindarna. Grön = OK, gul = återställ, röd = nödstopp.
-      this.gates = [[350, 705, 350, 920], [985, 1087, 1365, 1087], [1245, 535, 1465, 535], [1655, 540, 1655, 765], [1655, 810, 1655, 935]]
-        .map(([x1, y1, x2, y2]) => el('line', { x1, y1, x2, y2, class: 'ov-gate' }, svg));
       this.renderers.oversikt = () => this.renderOverview();
     }
 
-    // En robot som inte styrs än: fot och arm i viloläge.
-    robotArm(svg, bx, by, pts, cls, title) {
-      const g = el('g', { class: cls }, svg);
-      el('title', {}, g, title);
-      el('rect', { x: bx - 18, y: by - 18, width: 36, height: 36, rx: 6, class: 'ov-robot' }, g);
-      el('polyline', { points: pts.map((p) => p.join(',')).join(' '), class: 'ov-arm thin' }, g);
-      el('circle', { cx: pts[pts.length - 1][0], cy: pts[pts.length - 1][1], r: 6, class: 'ov-tool' }, g);
+    get ovBox() { return this.ovBoxes[this.ovNames ? 'names' : 'plain']; }
+
+    // Namnrutorna på Översikt cell: av eller på. reset: rita om viewBox.
+    applyOvNames(reset) {
+      const wrap = this.svg.parentNode;
+      wrap.classList.toggle('show-names', this.ovNames);
+      if (this.ovNamesBtn) {
+        this.ovNamesBtn.textContent = this.ovNames ? '▣ Dölj givarnas namn' : '▢ Visa givarnas namn';
+        this.ovNamesBtn.setAttribute('aria-pressed', String(this.ovNames));
+      }
+      if (reset && this.pic && this.pic.id === 'oversikt') {
+        this.svg.setAttribute('viewBox', this.ovBox);
+        if (this.svg.zoomer) this.svg.zoomer.reset();
+      }
+    }
+
+    // Stängslet och utrustningen runt cellen, som på HMI-bilden. Lägena är
+    // avlästa från HMI-bilden (egna koordinater) och omräknade så att
+    // Transportör 1 hamnar på banan i ritningen.
+    buildCellOutline(svg) {
+      const k = 0.671;      // HMI-bildens enheter per ritningens
+      const tx = 40 - 590 / k, ty = 380 - 995 / k;
+      const g = el('g', { class: 'ov-cell', transform: `matrix(${1 / k},0,0,${1 / k},${tx.toFixed(1)},${ty.toFixed(1)})` });
+      svg.insertBefore(g, svg.children[1]);   // under allt annat
+      // Vänster vägg under hörnet är flyttad lite åt höger, så att knapparna vid
+      // grinden får plats på utsidan.
+      const fence = [[350, 400, 350, 540], [395, 540, 395, 975], [395, 975, 480, 1092], [480, 1092, 1690, 1092], [1240, 390, 1240, 720],
+        [1240, 525, 1655, 525], [1655, 525, 1655, 950], [350, 400, 455, 400], [350, 540, 455, 540], [455, 400, 455, 540]];
+      for (const [x1, y1, x2, y2] of fence) el('line', { x1, y1, x2, y2, class: 'ov-fence' }, g);
+      const box = (x, y, w, h, name, cls) => {
+        const r = el('rect', { x, y, width: w, height: h, class: 'ov-mag' + (cls ? ' ' + cls : '') }, g);
+        el('title', {}, r, name);
+        return r;
+      };
+      box(362, 412, 80, 112, 'Utrustning');
+      box(485, 405, 175, 107, 'Vridbord', 'dark');
+      el('circle', { cx: 572, cy: 460, r: 44, class: 'ov-table' }, g);
+      el('line', { x1: 520, y1: 460, x2: 625, y2: 460, class: 'ov-table-bar' }, g);
+      box(765, 405, 150, 66, 'Magasin 1 (Robot 1): hyllan med modullådor');
+      for (const x of [790, 820, 850, 880]) el('line', { x1: x, y1: 415, x2: x, y2: 462, class: 'ov-rack' }, g);
+      el('text', { x: 840, y: 498, class: 'ov-magname', 'text-anchor': 'middle' }, g, 'Mag 1');
+      el('rect', { x: 995, y: 395, width: 230, height: 96, rx: 48, class: 'ov-mag' }, g);
+      box(1060, 392, 105, 102, 'Utrustning');
+      box(470, 722, 132, 238, 'Utrustning');
+      box(485, 980, 85, 102, 'Skåp');
+      box(1622, 955, 60, 130, 'Skåp');
+      // Borden som Robot 4 och 5 står på (ytterkanterna).
+      for (const [x, y, w, h, n] of [[1255, 547, 225, 118, 5], [1528, 547, 124, 228, 4]]) {
+        const t = el('rect', { x, y, width: w, height: h, class: 'ov-rtable' }, g);
+        el('title', {}, t, `Bordet som Robot ${n} står på`);
+      }
+
+      // Skydden, som på HMI-bilden. Dörrarna och grindarna (tjocka streck)
+      // och ljusridåerna (streckade) har färg efter säkerhetskretsen: grön =
+      // OK, gul = återställ, röd = nödstopp eller öppen. Klicka på en dörr
+      // eller grind för att öppna och stänga den. Ljusridåerna finns inte
+      // som egna signaler i simulatorn än.
+      const guard = (cls, name) => ([x1, y1, x2, y2]) => {
+        const e = el('line', { x1, y1, x2, y2, class: cls }, g);
+        el('title', {}, e, name);
+        return e;
+      };
+      //   Framsidan: två servicedörrar utan handtag, med ABB Eden-givare
+      //   (Adam på dörren, Eva på ramen). Återställs med ÅTERSTÄLLNING
+      //   SÄKERHET på manöverpanelen under HMI:n.
+      //   Vänster och höger: grindar med handtag och lås. Återställs med den
+      //   blå knappen på panelen vid grinden.
+      const door = 'Servicedörr med ABB Eden säkerhetsgivare, utan handtag. Återställs med ÅTERSTÄLLNING SÄKERHET på manöverpanelen under HMI:n';
+      const gate = 'Grind med handtag och lås. Återställs med den blå knappen på panelen vid grinden';
+      const lines = { grindV: [395, 705, 395, 920], dorr1: [985, 1087, 1172, 1087], dorr2: [1178, 1087, 1365, 1087], grindH: [1655, 810, 1655, 935] };
+      this.ovGates = root.PLANT_GUARDS.map((d) => {
+        const [x1, y1, x2, y2] = lines[d.id];
+        const grp = el('g', { class: 'ov-guard' }, g);
+        const e = el('line', { x1, y1, x2, y2, class: 'ov-gate' + (d.kind === 'door' ? ' door' : '') }, grp);
+        el('line', { x1, y1, x2, y2, class: 'ov-hit' }, grp);   // större yta att klicka på
+        const tip = el('title', {}, grp, '');
+        const vert = x1 === x2, left = x1 < 1000;
+        const lbl = el('text', { x: (x1 + x2) / 2 + (vert ? (left ? 22 : -22) : 0), y: (y1 + y2) / 2 + (vert ? 6 : -16),
+          'text-anchor': vert ? (left ? 'start' : 'end') : 'middle', class: 'ov-open-txt' }, grp, 'ÖPPEN');
+        grp.addEventListener('click', () => {
+          if (this.svg.zoomer && this.svg.zoomer.justDragged) return;
+          this.c.plant.setGuard(d.id, !this.c.plant.guards[d.id].open);
+          this.lastRender = 0;
+        });
+        return { d, e, tip, lbl, text: d.kind === 'door' ? door : gate };
+      });
+      // Eden-givarna där dörrarna möts.
+      for (const x of [1160, 1190]) {
+        const e = el('rect', { x: x - 8, y: 1073, width: 16, height: 10, rx: 2, class: 'ov-eden' }, g);
+        el('title', {}, e, 'ABB Eden säkerhetsgivare (Adam och Eva)');
+      }
+      // Handtag med lås på grindarna, och manöverpanelen utanför grinden:
+      // nödstopp överst (ritas med de andra nödstoppen nedan), en vit knapp
+      // och den blå återställningsknappen. (px, py) = nödstoppet. Panelerna
+      // sitter på utsidan, direkt på stängslet (B = halva bredden).
+      const B = 12, K = 23;   // K: avstånd mellan knapparna
+      this.ovGatePanels = [['grindV', 395, 812, 395 - B, 848], ['grindH', 1655, 872, 1655 + B, 802]].map(([id, hx, hy, px, py]) => {
+        const hd = el('rect', { x: hx - 5, y: hy - 14, width: 10, height: 28, rx: 3, class: 'ov-handle' }, g);
+        el('title', {}, hd, 'Handtag med lås');
+        el('rect', { x: px - B, y: py - B, width: 2 * B, height: 2 * K + 2 * B, rx: 3, class: 'ov-gbox' }, g);
+        const wb = el('circle', { cx: px, cy: py + K, r: 6.5, class: 'ov-white' }, g);
+        el('title', {}, wb, 'Vit knapp på panelen vid grinden');
+        const pn = el('g', { class: 'ov-gpanel' }, g);
+        el('circle', { cx: px, cy: py + 2 * K, r: 6.5 }, pn);
+        el('title', {}, pn, 'Panel vid grinden: tryck på den blå knappen för att återställa grinden när den är stängd. Den blinkar när grinden behöver återställas');
+        pn.addEventListener('click', () => {
+          if (this.svg.zoomer && this.svg.zoomer.justDragged) return;
+          this.c.plant.resetGate(id);
+          this.lastRender = 0;
+        });
+        return { id, pn };
+      });
+      this.ovCurtains = [[1245, 535, 1465, 535], [1485, 542, 1485, 782], [1655, 540, 1655, 765]]
+        .map(guard('ov-curtain', 'Ljusridå'));
+      // Manöverpaneler vid ljusridåerna: vit knapp överst, blå under, inget
+      // nödstopp. Knapparna gör inget än. På utsidan, direkt på stängslet:
+      // ovanför stängslet överst (vit till vänster) och till höger om högra väggen.
+      for (const [px, py, dx, dy] of [[1440, 525 - B, K, 0], [1655 + B, 560, 0, K]]) {
+        const w = 2 * B + dx, h = 2 * B + dy;
+        el('rect', { x: px - B, y: py - B, width: w, height: h, rx: 3, class: 'ov-gbox' }, g);
+        const wb = el('circle', { cx: px, cy: py, r: 6.5, class: 'ov-white' }, g);
+        el('title', {}, wb, 'Vit knapp på panelen vid ljusridån');
+        const bb = el('circle', { cx: px + dx, cy: py + dy, r: 6.5, class: 'ov-blue' }, g);
+        el('title', {}, bb, 'Blå knapp på panelen vid ljusridån');
+      }
+      // Nödstoppsknapparna (NS). Röda när nödstoppet är intryckt.
+      // Knapparna sitter på utsidan av stängslet.
+      this.ovNs = [[395 - B, 848], [1507, 512], [1655 + B, 802], [939, 1110], [1500, 1110]].map(([cx, cy]) => {
+        const ns = el('g', { class: 'ov-ns' }, g);
+        el('circle', { cx, cy, r: 9 }, ns);
+        el('text', { x: cx, y: cy + 3, 'text-anchor': 'middle' }, ns, 'NS');
+        el('title', {}, ns, 'Nödstoppsknapp. Alla nödstopp i cellen ligger i samma krets som NÖDSTOPP på manöverpanelen (-SG8200)');
+        return ns;
+      });
     }
 
     renderOverview() {
-      const p = this.c.plant, G = root.PLANT_GEO, ox = this.ox;
+      const p = this.c.plant;
       const h = this.home();
       [h.trp1, h.trp2, ...h.robots].forEach((on, i) => this.homeLeds[i].classList.toggle('on', on));
-      const gate = p.panel.estop ? 'bad' : p.safetyOk ? 'ok' : 'warn';
-      for (const g of this.gates) g.setAttribute('class', 'ov-gate ' + gate);
-      this.ovMotor.classList.toggle('on', p.motorOn);
-      this.ovRobots.forEach((r, i) => {
-        const busy = p.indexes[i].busy || (i === 0 && p.gluing);
-        r.g.classList.toggle('busy', busy);
-        r.g.classList.toggle('on', p.robotOn[i]);
-        // Robot 1 limmar vid Simulering 2, annars arbetar alla vid sin indexering.
-        const at = i === 0 && p.gluing ? [ox(root.PLANT_LAYOUT.STOPS.find((s) => s.glue).x - G.palletLen / 2), 995] : r.at;
-        const [tx, ty] = busy ? at : r.home;
-        r.arm.setAttribute('x2', tx); r.arm.setAttribute('y2', ty);
-        r.tool.setAttribute('cx', tx); r.tool.setAttribute('cy', ty);
-      });
-      this.ovPallets.innerHTML = '';
-      const w = ox(G.palletLen) - ox(0);
-      for (const q of p.pallets) {
-        const cls = q.check ? q.check : q.box ? 'box' : 'empty';
-        const g = el('g', { class: 'ov-pallet ' + cls + (q.lifted ? ' lifted' : '') }, this.ovPallets);
-        el('rect', { x: ox(q.x) + 2, y: 969, width: w - 4, height: 52, rx: 3 }, g);
-        el('text', { x: ox(q.x) + w / 2, y: 1002, 'text-anchor': 'middle' }, g, q.id);
+      const state = p.panel.estop ? 'bad' : p.power ? 'ok' : 'warn';
+      for (const e of this.ovCurtains) e.setAttribute('class', 'ov-curtain ' + state);
+      // Dörrarna och grindarna: öppen = röd och streckad, stängd men inte
+      // återställd = gul, annars som säkerhetskretsen.
+      for (const v of this.ovGates) {
+        const st = p.guards[v.d.id];
+        const s = st.open ? 'open' : !st.ok ? 'warn' : state;
+        v.e.setAttribute('class', 'ov-gate' + (v.d.kind === 'door' ? ' door ' : ' ') + s);
+        v.lbl.style.display = st.open ? '' : 'none';
+        const tip = `${v.d.name}: ${st.open ? 'öppen' : st.ok ? 'stängd' : 'stängd, inte återställd'}. Klicka för att ${st.open ? 'stänga' : 'öppna'}.\n${v.text}`;
+        if (v.tip.textContent !== tip) v.tip.textContent = tip;
       }
+      for (const v of this.ovGatePanels) {
+        const st = p.guards[v.id];
+        v.pn.classList.toggle('blink', !st.open && !st.ok);
+      }
+      for (const e of this.ovNs) e.classList.toggle('on', !!p.panel.estop);
+      // Var cellerna finns just nu.
+      const inMod = p.pallets.reduce((n, x) => n + x.cells, 0);
+      this.ovCount.textContent = `Godkända moduler: ${p.finished} av 3. Celler: Magasin 3: ${p.left([3])} · Magasin 4: ${p.left([4])} · Transportör 2: ${p.trp2.cells.length} · i modulerna: ${inMod}`;
     }
 
     // ------------------------------------------------------------------
@@ -1000,7 +1099,12 @@
         target = u < 0.5 ? lerp(v.home, place, u * 2) : lerp(place, v.out, (u - 0.5) * 2);
         holding = u >= 0.5;
       } else if (st.phase === 'wait') { target = v.out; holding = true; }
-      else if (st.phase === 'back') target = lerp(v.out, v.home, Math.min(1, st.t / half));
+      else if (st.phase === 'ret') {
+        // Bakåt: med cellen från TRP2 till platsen i magasinet.
+        const place = v.placeXY(Math.max(0, this.c.plant.mags[root.TRP2_LAYOUT.ROBOTS2[v.idx].mag].lastIndexOf(false)));
+        target = lerp(v.out, place, Math.min(1, st.t / half));
+        holding = true;
+      } else if (st.phase === 'back') target = lerp(v.out, v.home, Math.min(1, st.t / half));
       v.cur = lerp(v.cur, target, 0.5);
       const A1 = 95, A2 = 90, dx = v.cur.x - v.base.x, dy = v.cur.y - v.base.y;
       const dist = Math.min(Math.max(Math.hypot(dx, dy), 20), A1 + A2 - 1);

@@ -56,6 +56,10 @@
     $('qPoang').textContent = `${poäng} rätt`;
     $('qProg').style.width = (nr / frågor.length) * 100 + '%';
     $('qText').textContent = q.f;
+    // Illustrationen till frågan, om den har en (quizbilder.js)
+    const bild = q.bild && window.QUIZBILD ? window.QUIZBILD(q.bild, q.bildtext || q.f) : '';
+    $('qBild').innerHTML = bild;
+    $('qBild').hidden = !bild;
     $('qKod').hidden = !q.kod;
     if (q.kod) $('qKod').innerHTML = q.kod.map((r) => st(r, {})).join('\n');
     $('qForkl').hidden = true;

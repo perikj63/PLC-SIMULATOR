@@ -253,7 +253,7 @@
     // programmet om det finns larm. Påhittade adresser.
     { name: 'HMI_LarmFinns', addr: 'M23.0', comment: 'Det finns larm i larmlistan, kvitterade eller inte. Cykeln får inte startas' },
     { name: 'HMI_LarmOkvitterat', addr: 'M23.1', comment: 'Det finns larm som inte är kvitterade med ÅTERSTÄLLNING LARM' },
-    // Val av flöde på HMI:n (Översikt cell och Givarlayout Transportör 1). Påhittade adresser.
+    // Val av flöde på HMI:n (Översikt cell). Påhittade adresser.
     { name: 'HMI_FlodeFram', addr: 'M11.0', comment: 'HMI Val av flöde: högra pilen (framåt) är intryckt' },
     { name: 'HMI_FlodeBak', addr: 'M11.1', comment: 'HMI Val av flöde: vänstra pilen (bakåt) är intryckt' },
     { name: 'HMI_FlodeFram_Mojlig', addr: 'M22.0', comment: 'HMI Val av flöde: högra pilen blå, framåt går att välja' },

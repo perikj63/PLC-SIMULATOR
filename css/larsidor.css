@@ -68,7 +68,8 @@ a.inline { color: #0b4fa0; }
 .exflik:hover { border-color: #1f6fd0; }
 .exflik.vald { background: #1f6fd0; border-color: #1f6fd0; color: #fff; }
 .exnr { margin-left: auto; color: var(--muted); font-size: 14px; font-weight: 600; }
-.card.ex[hidden] { display: none; }   /* .ex är ett rutnät, så hidden behöver hjälp */
+.exflik.ord { width: auto; border-radius: 17px; padding: 0 14px; margin-left: 6px; }   /* t.ex. Ordlista efter exemplen */
+.card.ex[hidden], .card[data-flik][hidden] { display: none; }   /* .ex är ett rutnät, så hidden behöver hjälp */
 /* LAD-sidan: ladder stort och ST bredvid. */
 .panes.rutor2 { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
 @media (max-width: 1400px) { .panes.rutor2 { grid-template-columns: minmax(0, 1fr); } }

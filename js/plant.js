@@ -168,16 +168,36 @@
     return p.box && p.cells === GEO.cells && !!p.mode && p.busbars === BUSBARS[p.mode];
   }
 
+  // Skydden runt cellen (Översikt cell). Ett öppnat skydd bryter
+  // säkerhetskretsen. När det är stängt igen måste det återställas:
+  //   door  servicedörrarna på framsidan, ABB Eden utan handtag. Återställs
+  //         med ÅTERSTÄLLNING SÄKERHET på manöverpanelen under HMI:n.
+  //   gate  grindarna med handtag och lås. Återställs med den blå knappen på
+  //         panelen vid grinden.
+  const GUARDS = [
+    { id: 'grindV', kind: 'gate', name: 'Grind vänster' },
+    { id: 'dorr1', kind: 'door', name: 'Servicedörr 1 (framsidan, vänster)' },
+    { id: 'dorr2', kind: 'door', name: 'Servicedörr 2 (framsidan, höger)' },
+    { id: 'grindH', kind: 'gate', name: 'Grind höger' },
+  ];
+
   class Plant {
     constructor() {
       this.panel = { estop: false };
       this.safetyOk = true;   // säkerhetskretsen är återställd
+      // Skydden: open = öppet nu, ok = stängt och återställt.
+      this.guards = Object.fromEntries(GUARDS.map((g) => [g.id, { open: false, ok: true }]));
       // Fel som läraren kan lägga in. deadSensor: givaren ser aldrig något
       // (trasig). stuckSensor: något ligger framför givaren, den ser alltid något.
       this.faults = { deadSensor: '', stuckSensor: '', drive: false };
       // Hur nästa modul kopplas, 'serie' eller 'parallell'. Väljs på HMI:n
       // (Process) och gäller från det att Robot 2 sätter i den första cellen.
       this.connection = 'serie';
+      // Var Robot 2 hämtar cellerna. 'mag': direkt ur Magasin 3 och 4
+      // (förenklat, när bara Transportör 1 körs). 'trp2': vid Utmatning 2 på
+      // Transportör 2, som i cellen. Bakåt lägger den tillbaka dem där.
+      // Appen sätter 'trp2' när Transportör 2 körs tillsammans med 1.
+      this.cellFeed = 'mag';
       this.reset();
     }
 
@@ -266,7 +286,26 @@
     // direkt, oberoende av PLC-programmet. Strömmen kommer inte tillbaka när
     // nödstoppet dras ut, utan först när ÅTERSTÄLLNING SÄKERHET trycks.
     get power() {
-      return this.safetyOk && !this.panel.estop;
+      return this.safetyOk && !this.panel.estop && this.guardsOk;
+    }
+
+    // Alla skydd är stängda och återställda.
+    get guardsOk() {
+      return Object.values(this.guards).every((g) => g.ok);
+    }
+
+    // Öppna eller stäng ett skydd. Öppet bryter säkerhetskretsen.
+    setGuard(id, open) {
+      const g = this.guards[id];
+      g.open = open;
+      if (open) g.ok = false;
+    }
+
+    // Den blå knappen vid en grind: återställer grinden om den är stängd.
+    resetGate(id) {
+      const g = this.guards[id];
+      if (!g.open) g.ok = true;
+      return g.ok;
     }
 
     setEstop(pressed) {
@@ -275,8 +314,10 @@
     }
 
     // ÅTERSTÄLLNING SÄKERHET. Går bara om nödstoppet är utdraget.
+    // Återställer också servicedörrarna som är stängda.
     resetSafety() {
       if (!this.panel.estop) this.safetyOk = true;
+      for (const d of GUARDS) if (d.kind === 'door' && !this.guards[d.id].open) this.guards[d.id].ok = true;
       return this.safetyOk;
     }
 
@@ -354,7 +395,8 @@
       }
       if (has > 0 && st.work + dt >= took * d.step + d.step / 2) {
         // Delen ska av nu. Fulla magasin: roboten väntar med delen kvar.
-        const ok = d.task === 'box' ? this.put([1]) : d.task === 'cells' ? this.put([4, 3]) : true;
+        const ok = d.task === 'box' ? this.put([1])
+          : d.task === 'cells' ? (this.cellFeed === 'trp2' ? this.trp2.putOutput() : this.put([4, 3])) : true;
         if (!ok) { st.busy = true; st.done = false; return; }
         if (d.task === 'box') Object.assign(p, { box: false, glue: 0, laser: false, laserMm: 0 });
         else if (d.task === 'cells') { p.cells--; if (p.cells === 0) p.mode = null; }
@@ -389,8 +431,18 @@
       } else if (d.task === 'cells') {
         if (p.box && !p.mode && n >= 1) p.mode = this.connection;   // cellerna vänds efter kopplingen
         const want = Math.min(GEO.cells, n);
-        while (p.box && p.cells < want && this.take([3, 4])) p.cells++;
-        st.busy = p.box && p.cells < GEO.cells && this.left([3, 4]) > 0;
+        if (this.cellFeed === 'trp2') {
+          // Cellen hämtas vid Utmatning 2. Står ingen cell indexerad där
+          // väntar roboten vid Transportör 2 tills nästa är framme.
+          while (p.box && p.cells < want) {
+            if (!this.trp2.takeOutput()) { st.work = Math.min(st.work, p.cells * d.step + d.step / 2 - 1); break; }
+            p.cells++;
+          }
+          st.busy = p.box && p.cells < GEO.cells && this.trp2.cellsLeft > 0;
+        } else {
+          while (p.box && p.cells < want && this.take([3, 4])) p.cells++;
+          st.busy = p.box && p.cells < GEO.cells && this.left([3, 4]) > 0;
+        }
       } else {
         // Robot 3 plockar en busbar ur raden under kameran i början av varje
         // rörelse och lägger den på modulen mitt i rörelsen. Är raden tom
@@ -602,6 +654,7 @@
   root.Plant = Plant;
   root.PLANT_GEO = GEO;
   root.PLANT_LAYOUT = LAYOUT;
+  root.PLANT_GUARDS = GUARDS;
   root.plantComplete = complete;
-  if (typeof module !== 'undefined') module.exports = { Plant, PLANT_GEO: GEO, PLANT_LAYOUT: LAYOUT, complete };
+  if (typeof module !== 'undefined') module.exports = { Plant, PLANT_GEO: GEO, PLANT_LAYOUT: LAYOUT, PLANT_GUARDS: GUARDS, complete };
 })(typeof window !== 'undefined' ? window : globalThis);

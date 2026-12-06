@@ -3,6 +3,10 @@
 // vänster, kurvan och biten ner till Utmatning 2 vid Robot 2. Som på HMI:n
 // visas bara givarna: en lampa och namnet, med en blå pil till givaren.
 // Lampan lyser grön när givaren är 1. Håll musen över namnet för adress och text.
+//
+// På Översikt cell (full) ritas också cellerna som rör sig, Magasin 3 och 4,
+// och Robot 4 och 5 med en arm som hämtar cellerna i magasinet och lägger
+// dem vid Inmatning 2. Där körs produktionen.
 (function (root) {
   'use strict';
 
@@ -55,9 +59,16 @@
   }
 
   class Trp2View {
-    constructor(svg, plant) {
+    // svg: en svg eller en g. opts.full: med magasinen och robotarmarna.
+    // opts.labelAt: andra lägen för namnen, { nyckel: [x, y] } i ritningens
+    // pixlar. Nyckeln är "cylinder:del" (del 0 = båda sidor) eller givarens namn.
+    constructor(svg, plant, opts = {}) {
       this.svg = svg;
       this.plant = plant;
+      this.full = !!opts.full;
+      this.labelAt = opts.labelAt || {};
+      this.magAt = opts.magAt || {};        // { magasin: { x, y, cols } } första platsen
+      this.robotAt = opts.robotAt || null;  // [Robot 4, Robot 5] { x, y }
       this.tags = new Map(root.IO_TAGS.map((t) => [t.addr, t]));
       this.cellEls = new Map();
       this.build();
@@ -157,20 +168,21 @@
         return g;
       });
 
-      // Robot 4 och 5 vid Inmatning 2, Robot 2 vid Utmatning 2.
-      // Robot 4 under bandet och Robot 5 ovanför, på var sin sida om Inmatning 2.
-      const rp = [{ x: 1262, y: 372 }, { x: 1262, y: 232 }];
-      this.robotEls = L.ROBOTS2.map((r, i) => this.robotIcon(rp[i], '+ROB' + r.id,
-        `Robot ${r.id} hämtar celler i Magasin ${r.mag}. Kör ${this.tagName(r.enable)} %${r.enable}, Klar %${r.done}`));
-      const end = this.pt(G.len);
-      this.robot2El = this.robotIcon({ x: end.x + 80, y: end.y + 40 }, '+ROB2', 'Robot 2 plockar cellen vid Utmatning 2 (%Q3000.1)');
+      // Robot 4 och 5 vid Inmatning 2, bara på Översikt cell. Robot 4 under
+      // bandet och Robot 5 ovanför, på var sin sida om Inmatning 2. Robot 2
+      // står på Transportör 1.
+      if (this.full) {
+        const rp = this.robotAt || [{ x: 1262, y: 372 }, { x: 1262, y: 232 }];
+        this.robotEls = L.ROBOTS2.map((r, i) => this.robotIcon(rp[i], '+ROB' + r.id,
+          `Robot ${r.id} hämtar celler i Magasin ${r.mag}. Kör ${this.tagName(r.enable)} %${r.enable}, Klar %${r.done}`));
+        this.buildMagazines(rp);
+      }
 
       this.markers = [];
       this.dots = [];
       this.labels = el('g', { class: 'labels' }, svg);
       this.labelGroups = new Map();
       this.buildLabels();
-      this.count = el('text', { x: 1570, y: 30, class: 'count', 'text-anchor': 'end' }, svg, '');
     }
 
     // En gul skylt med pil till stationen.
@@ -194,9 +206,58 @@
       el('circle', { cx: p.x, cy: p.y, r: 24, class: 'robot-base' }, g);
       el('circle', { cx: p.x, cy: p.y, r: 8, class: 'robot-joint' }, g);
       el('text', { x: p.x, y: p.y - 30, class: 'robot-name', 'text-anchor': 'middle' }, g, name);
+      let arm, tool;
+      if (this.full) {
+        arm = el('line', { x1: p.x, y1: p.y, x2: p.x, y2: p.y, class: 't2-arm' }, g);
+        tool = el('circle', { cx: p.x, cy: p.y, r: 6, class: 't2-tool' }, g);
+      }
       const held = el('rect', { x: p.x - 10, y: p.y - 6, width: 20, height: 12, rx: 2, class: 'cell' }, g);
       el('title', {}, g, title);
-      return { g, held };
+      return { g, held, arm, tool, base: p, cur: p };
+    }
+
+    // Magasin 3 under Robot 4 och Magasin 4 ovanför Robot 5, med 13 platser
+    // var. En blå ruta = platsen har en cell.
+    buildMagazines(rp) {
+      const L = root.TRP2_LAYOUT;
+      this.slotXY = {};
+      this.slotEls = {};
+      L.ROBOTS2.forEach((r, i) => {
+        const m = this.magAt[r.mag], cols = m ? m.cols : 7, rows = Math.ceil(13 / cols);
+        const x0 = m ? m.x : rp[i].x - 40, y0 = m ? m.y : i === 0 ? rp[i].y + 110 : rp[i].y - 170;
+        const g = el('g', { class: 't2-mag' }, this.svg);
+        el('rect', { x: x0 - 14, y: y0 - 14, width: (cols - 1) * 22 + 28, height: (rows - 1) * 22 + 28, rx: 4, class: 't2-mag-frame' }, g);
+        el('text', { x: x0 - 14, y: y0 - 20, class: 'robot-name' }, g, `Magasin ${r.mag}`);
+        el('title', {}, g, `Magasin ${r.mag}: 13 platser. Fyll på på bilden Givarlayout Magasin ${r.mag}`);
+        this.slotXY[r.mag] = Array.from({ length: 13 }, (_, k) => ({ x: x0 + (k % cols) * 22, y: y0 + Math.floor(k / cols) * 22 }));
+        this.slotEls[r.mag] = this.slotXY[r.mag].map((q) => el('rect', { x: q.x - 8, y: q.y - 8, width: 16, height: 16, rx: 2, class: 't2-slot' }, g));
+      });
+    }
+
+    // Robot 4 och 5 följer sina faser: hämta på platsen i magasinet, vänta
+    // vid Inmatning 2, tillbaka. Bakåt (ret): från Inmatning 2 till magasinet.
+    renderArms(t2) {
+      const p = this.plant, L = root.TRP2_LAYOUT, half = root.TRP2_GEO.robotStep / 2;
+      for (const id in this.slotEls) this.slotEls[id].forEach((e, k) => e.classList.toggle('full', !!p.mags[id][k]));
+      const inm = this.pt(L.CELL / 2);
+      const lerp = (a, b, u) => ({ x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u });
+      t2.robots.forEach((st, i) => {
+        const re = this.robotEls[i], mag = L.ROBOTS2[i].mag, u = Math.min(1, st.t / half);
+        const slot = (k) => this.slotXY[mag][Math.max(0, Math.min(12, k))];
+        let to = re.base, hold = false;
+        if (st.phase === 'pick') {
+          to = u < 0.5 ? lerp(re.base, slot(st.place), u * 2) : lerp(slot(st.place), inm, (u - 0.5) * 2);
+          hold = u >= 0.5;
+        } else if (st.phase === 'wait') { to = inm; hold = true; }
+        else if (st.phase === 'ret') { to = lerp(inm, slot(p.mags[mag].lastIndexOf(false)), u); hold = true; }
+        else if (st.phase === 'back') to = lerp(t2.lastDir < 0 ? slot(st.place) : inm, re.base, u);
+        re.cur = lerp(re.cur, to, 0.5);
+        const x = re.cur.x.toFixed(1), y = re.cur.y.toFixed(1);
+        re.arm.setAttribute('x2', x); re.arm.setAttribute('y2', y);
+        re.tool.setAttribute('cx', x); re.tool.setAttribute('cy', y);
+        re.held.setAttribute('x', (re.cur.x - 10).toFixed(1)); re.held.setAttribute('y', (re.cur.y - 6).toFixed(1));
+        re.held.setAttribute('visibility', hold ? 'visible' : 'hidden');
+      });
     }
 
     // Namnen med lampor och pilar, som på HMI-bilden.
@@ -204,7 +265,8 @@
       const L = root.TRP2_LAYOUT;
       const ROW = 37 * IMG;
       for (const lb of LABELS) {
-        const x = lb.at[0] * IMG, y = lb.at[1] * IMG;
+        const key = lb.cyl ? `${lb.cyl}:${lb.part || 0}` : lb.sens;
+        const [x, y] = this.labelAt[key] || [lb.at[0] * IMG, lb.at[1] * IMG];
         const w = Math.max(...lb.addrs.map((a) => this.tagName(a).length)) * 8.6 + 14;
         const h = (lb.addrs.length - 1) * ROW;
         // Målet: cylindern (cylinder 1 eller 2 på var sin sida) eller givaren,
@@ -258,6 +320,10 @@
     render() {
       const t2 = this.plant.trp2, L = root.TRP2_LAYOUT;
       const inp = this.plant.inputs(), out = t2.outputs, power = this.plant.power;
+      // Givarlayouten visar bara givarna, som HMI:n i cellen.
+      for (const m of this.markers) m.el.classList.toggle('on', !!inp[m.addr]);
+      for (const d of this.dots) d.el.classList.toggle('on', !!inp[d.addr]);
+      if (!this.full) return;
       this.marks.setAttribute('stroke-dashoffset', -t2.beltPos * K);
       this.motor.classList.toggle('on', t2.motorOn);
       for (const p of this.plasma) p.classList.toggle('on', !!out[L.PLASMA_LAMP] && power);
@@ -280,14 +346,9 @@
       t2.robots.forEach((r, i) => {
         const re = this.robotEls[i];
         re.g.classList.toggle('busy', r.phase !== 'idle');
-        re.held.setAttribute('visibility', r.phase === 'pick' || r.phase === 'wait' ? 'visible' : 'hidden');
+        re.held.setAttribute('visibility', r.phase === 'pick' || r.phase === 'wait' || r.phase === 'ret' ? 'visible' : 'hidden');
       });
-      this.robot2El.g.classList.toggle('busy', t2.robot2.busy);
-      this.robot2El.held.setAttribute('visibility', 'hidden');
-
-      for (const m of this.markers) m.el.classList.toggle('on', !!inp[m.addr]);
-      for (const d of this.dots) d.el.classList.toggle('on', !!inp[d.addr]);
-      this.count.textContent = `Celler till Robot 2: ${t2.toRobot2}`;
+      this.renderArms(t2);
     }
   }
 

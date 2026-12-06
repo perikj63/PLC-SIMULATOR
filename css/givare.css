@@ -1,5 +1,14 @@
 /* Givare: bygger på grunder.css och larsidor.css. */
-.rubrik { color: #fff; margin: 10px 4px -4px; font-size: 22px; }
+/* Givarval: en flik per givartyp, i två grupper. Bara den valda givaren visas. */
+.givval { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 10px 4px -2px; align-items: center; }
+.givval .grupp { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.givval .gnamn { color: #fff; font-weight: 700; font-size: 15px; margin-right: 2px; }
+.givval .gflikar { display: flex; flex-wrap: wrap; gap: 6px; }
+.gflik { font: inherit; font-size: 14px; padding: 6px 12px; border-radius: 6px; border: 1px solid #6aa8f0; background: var(--bg2); color: #fff; cursor: pointer; }
+.gflik:hover { background: #2a4a6c; }
+.gflik.vald { background: #fff; color: var(--ink); border-color: #fff; font-weight: 700; }
+.gflik:focus-visible { outline: 3px solid #ffd400; outline-offset: 2px; }
+section[data-givare][hidden] { display: none; }
 
 /* Digital och analog bredvid varandra */
 .tva { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin: 10px 0; }

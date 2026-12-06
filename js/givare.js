@@ -405,4 +405,29 @@
     $('ptK4').textContent = fmt(raw / 10, 1) + ' °C';
   }
   lyssna(['ptTemp'], pt100);
+
+  // ---- Givarval ----
+  // Bara en givartyp syns åt gången, så att de andra exemplen inte stör.
+  // Valet står i adressen (givare.html#optisk), så att läraren kan länka
+  // direkt till en givare och så att valet finns kvar när sidan laddas om.
+  const avsnitt = [...document.querySelectorAll('section[data-givare]')];
+  const flikar = avsnitt.map((s) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'gflik'; b.textContent = s.dataset.givare;
+    b.setAttribute('role', 'tab'); b.setAttribute('aria-controls', s.id);
+    b.addEventListener('click', () => { visa(s.id); history.replaceState(null, '', '#' + s.id); });
+    document.querySelector(`.gflikar[data-grupp="${s.dataset.grupp}"]`).appendChild(b);
+    return b;
+  });
+  function visa(id) {
+    if (!avsnitt.some((s) => s.id === id)) id = avsnitt[0].id;
+    avsnitt.forEach((s, i) => {
+      const vald = s.id === id;
+      s.hidden = !vald;
+      flikar[i].classList.toggle('vald', vald);
+      flikar[i].setAttribute('aria-selected', String(vald));
+    });
+  }
+  visa(location.hash.slice(1));
+  window.addEventListener('hashchange', () => visa(location.hash.slice(1)));
 })();

@@ -121,6 +121,7 @@
       this.speed = 0;
       this.beltPos = 0;
       this.motorOn = false;
+      this.lastDir = 1;         // bandets senaste riktning: 1 = framåt, -1 = bakåt
       this.fault = false;
       this.testTimer = 0;
       // Robot 4 och 5. phase: idle, pick (på väg från magasinet), wait
@@ -167,6 +168,39 @@
       return this.cells.find((c) => c.a + CELL >= END - 1) || null;
     }
 
+    // Bakåt: cellen som står indexerad vid Inmatning 2, om indexeringen är TILL.
+    get atInput() {
+      if (this.cylOf('inmIndex').pos < 0.95) return null;
+      return this.cells.find((c) => c.a <= 1) || null;
+    }
+
+    // Celler som finns kvar för Robot 2: på bandet, i Robot 4:s och 5:s
+    // gripdon och i magasinen.
+    get cellsLeft() {
+      const held = this.robots.filter((r) => r.phase === 'pick' || r.phase === 'wait').length;
+      return this.cells.length + held + this.plant.left([3, 4]);
+    }
+
+    // Robot 2 tar cellen som står indexerad vid Utmatning 2 (steg B, när
+    // Transportör 1 och 2 körs tillsammans). false = ingen cell där än.
+    takeOutput() {
+      const cell = this.atOutput;
+      if (!cell) return false;
+      this.cells.splice(this.cells.indexOf(cell), 1);
+      this.toRobot2++;
+      return true;
+    }
+
+    // Bakåt lägger Robot 2 tillbaka en cell vid Utmatning 2. Det går bara när
+    // platsen är ledig och fixeringen FRÅN. false = roboten får vänta.
+    putOutput() {
+      if (this.cylOf('utIndex').pos > 0.05) return false;
+      if (this.cells.some((c) => c.a + CELL > END - CELL - 5)) return false;
+      this.cells.push({ id: this.nextId++, a: END - CELL, plasma: true, tested: true, from: 2 });
+      this.toRobot2--;
+      return true;
+    }
+
     step(dt, q, power) {
       this.outputs = q;
       const on = (a) => power && !!q[a];
@@ -175,6 +209,8 @@
       const target = this.motorOn ? (back ? -GEO2.speed : GEO2.speed) : 0;
       this.speed += (target - this.speed) * Math.min(1, dt / 200);
       if (!this.motorOn && Math.abs(this.speed) < 0.5) this.speed = 0;
+      if (this.speed > 1) this.lastDir = 1;
+      else if (this.speed < -1) this.lastDir = -1;
 
       const dc = dt / GEO2.cylTime;
       CYLS.forEach((c, i) => {
@@ -260,8 +296,13 @@
     // cell i sitt magasin (halva rörelsen), väntar tills Inmatning 2 är ledig
     // och det är dess tur, lägger cellen och går tillbaka (andra halvan).
     // "+ROBn Klar" = har lagt en cell och är tillbaka, tills nästa läggs.
+    //
+    // Bakåt (bandet gick senast bakåt) plockar de i stället isär: roboten
+    // tar cellen som står indexerad vid Inmatning 2 och lägger den i sitt
+    // magasin. En robot som har en cell i gripdonet lägger tillbaka den.
     robotsWork(dt, on) {
       const half = GEO2.robotStep / 2;
+      const back = this.lastDir < 0;
       ROBOTS2.forEach((r, i) => {
         const st = this.robots[i];
         // TILL UTGÅNGSLÄGE: "+ROBn Hem". Har roboten en cell i gripdonet
@@ -277,12 +318,31 @@
         st.homeT = 0;
         if (!on(r.enable)) return;   // utan lov står roboten still
         if (st.phase !== 'idle') st.home = false;
-        if (st.phase === 'idle') {
+        if (st.phase === 'idle' && back) {
+          const cell = this.atInput;
+          if (cell && this.turn === i) {
+            this.cells.splice(this.cells.indexOf(cell), 1);
+            this.turn = 1 - i;
+            st.done = false;
+            st.phase = 'ret'; st.t = 0;
+          }
+        } else if (st.phase === 'idle') {
           const k = this.plant.mags[r.mag].indexOf(true);   // platsen roboten tar ur
           if (this.plant.take([r.mag])) { st.phase = 'pick'; st.t = 0; st.place = k; }
+        } else if (st.phase === 'ret') {
+          // På väg till magasinet med cellen. Fullt magasin: roboten väntar.
+          st.t += dt;
+          if (st.t >= half) {
+            const k = this.plant.mags[r.mag].lastIndexOf(false);
+            if (this.plant.put([r.mag])) { st.place = k; st.phase = 'back'; st.t = 0; }
+            else st.t = half;
+          }
         } else if (st.phase === 'pick') {
           st.t += dt;
           if (st.t >= half) st.phase = 'wait';
+        } else if (st.phase === 'wait' && back) {
+          // Flödet har vänt: cellen går tillbaka till magasinet.
+          st.phase = 'ret'; st.t = 0;
         } else if (st.phase === 'wait') {
           if (this.turn === i && this.placeFree) {
             this.cells.push({ id: this.nextId++, a: 0, plasma: false, tested: false, from: r.id });
@@ -300,7 +360,10 @@
     // Robot 2 plockar cellen som står indexerad vid Utmatning 2. I steg C är
     // det förenklat: den plockar när den har lov ("+ROB2 Kör") och cellen
     // försvinner. I steg B lägger den cellen i modullådan vid Montering 1.
+    // När Transportör 1 och 2 körs tillsammans (plant.cellFeed = 'trp2')
+    // tar Robot 2 i stället cellerna till modulen, i plant.js.
     robot2Work(dt, on) {
+      if (this.plant.cellFeed === 'trp2') { this.robot2.busy = false; this.robot2.t = 0; return; }
       const cell = this.atOutput;
       this.robot2.busy = !!cell && on(ROBOT2_ENABLE);
       if (!this.robot2.busy) { this.robot2.t = 0; return; }
